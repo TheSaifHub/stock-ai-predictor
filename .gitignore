@@ -1,0 +1,9 @@
+venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.env
+node_modules/
+frontend/.next/
+frontend/out/
+.DS_Store
