@@ -7,3 +7,14 @@ node_modules/
 frontend/.next/
 frontend/out/
 .DS_Store
+
+# secrets
+.env.*
+
+# regenerated news-pipeline state (checkpoint + raw cache + outputs)
+data/.news_backfill_checkpoint.json
+data/news_raw_gdelt_cache.csv
+data/news_sentiment*.csv
+
+# model artifacts
+models/*.joblib
