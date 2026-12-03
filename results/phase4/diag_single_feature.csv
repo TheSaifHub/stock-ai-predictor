@@ -1,0 +1,5 @@
+model,mean_auc,std_auc,folds_auc_gt_0_5,mean_acc,folds_acc_gt_base
+YDAY (baseline),0.529,0.032,17/20,53.4,11/20
+LR_last_dir_only,0.529,0.032,17/20,52.5,8/20
+LR_ret_1d_only,0.54,0.04,17/20,53.2,6/20
+LR full (9 feats),0.502,0.03,11/20,52.6,5/20

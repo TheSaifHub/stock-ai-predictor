@@ -1,0 +1,5 @@
+model,n,brier,brier_skill_vs_base,ece,pred_mean,pred_std,pred_p05,pred_p95,pct_outside_45_65,pct_ge_60_or_le_40,brier_better_than_base_folds
+base_rate,4956,0.24888,0.0,,0.5408,0.0059,0.536,0.557,0.0,0.0,-
+logistic_regression,4956,0.24998,-0.00445,0.034,0.5389,0.0451,0.469,0.618,2.7,10.7,8/20
+random_forest,4956,0.24891,-0.00012,0.0234,0.5385,0.027,0.503,0.592,0.0,2.6,8/20
+lightgbm,4956,0.25272,-0.01544,0.0556,0.5339,0.0645,0.431,0.647,12.8,17.3,3/20

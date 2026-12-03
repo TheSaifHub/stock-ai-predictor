@@ -1,0 +1,10 @@
+{
+  "seed": 42,
+  "B": 2000,
+  "block": 20,
+  "reduced_features": [
+    "ret_1d",
+    "volatility_20d",
+    "PE_percentile"
+  ]
+}

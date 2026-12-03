@@ -1,5 +1,43 @@
 # Session Log
 
+## Session 3
+**Date:** 2026-12-03 to 2026-12-04 (start and end clock times were not tracked, so none are recorded here rather than guessed).
+
+### Summary
+Housekeeping, a GDELT re-probe, and the whole Phase 4 evaluation harness on technical features, followed by a profile of the Times of India (TOI) headlines file as the new news source. **No news features, sentiment or news models were built.** The holdout was never touched.
+
+**Housekeeping:** the git repo root was already the project folder (the Session 1 note was stale; a separate unrelated repo with one file sits at `C:\Users\Saifi`, left alone). Extended `.gitignore` (`.env.*`, news checkpoint/cache/outputs, `models/*.joblib`, `data/external/`) and untracked the two news state files. The GitHub repo `TheSaifHub/stock-ai-predictor` is **public** and the raw SENSEX CSV plus the cleaned and feature CSVs are already in the pushed first commit; flagged in D22, not changed. Three local commits exist (`1bf1909`, `37f97d6`, `00e9308`); none pushed. **From mid-session Saif said to skip all git operations unless asked**, so everything after `00e9308` is uncommitted.
+
+**GDELT:** one probe got a 200 (250 articles for a week); the daily probes then returned 429 on every attempt (D19, D20, D23). Backfill switched to daily chunks, 10s spacing, inclusive end-of-day, saturation warning. Found and fixed a bug: the old `enddatetime` at 00:00 silently skipped one day per weekly chunk. **No daily article counts were obtained and the backfill was not launched.** Saif will retry GDELT himself off-peak.
+
+**Phase 4 harness (D21, D24, D25, D27-D29):**
+- `src/wf_splits.py`: 20 expanding-window folds (5y min train, 12-month test blocks anchored back from a locked holdout starting 2025-09-01, 1-row purge, 60 warm-up rows dropped, 14-check self-test including independent target recomputation).
+- `src/wf_models.py`: base rate and yesterday-repeats baselines plus LR / RF (max_depth 4, min_samples_leaf 50) / LightGBM with fixed defaults, train and test metrics per fold.
+- Technical-only features sit at the base rate: mean test accuracy 51.7-53.3% versus 53.6%; LightGBM overfits (10.7-point train/test gap).
+- `src/diag_single_feature.py`: the full 9-feature LR dilutes a small momentum signal; LR on `ret_1d` alone has AUC 0.540.
+- `src/wf_calibration.py`: no model has positive Brier skill versus the base rate; RF only looks calibrated because it barely moves from the base rate; LightGBM is overconfident.
+- `src/wf_ci.py`: moving-block bootstrap (20-day blocks, 2,000 resamples). AUC CIs exclude 0.5 for YDAY (0.532), LR on ret_1d (0.540), LR reduced (0.537), RF reduced (0.528); none for the full models. No Brier-skill CI is above zero, so the momentum signal ranks days slightly better than chance but is not a usable probability.
+- Reduced feature set (`ret_1d`, `volatility_20d`, `PE_percentile`) was **pre-registered in D28 before it was run**, with the warning that it was chosen after looking at the folds, so only the locked holdout is an unbiased test of it.
+
+**TOI news source (D26, D30, D31):** downloaded `data/external/india-news-headlines.csv` (265,832,259 bytes, CC0, 2001-01-02 to 2022-03-31, DOI 10.7910/DVN/DPQMQH). Profile found fixed per-day caps (~700/day in 2012-2018, ~499/day from 2019), a 2017 `business` category spike largely driven by "GST", and thin coverage before 2008. Decisions in D31: tighter keyword list (no GST, no bare "Fed", "budget" only with Union/Rail/Interim/Economic Survey), exclude `city.*` and `sports.*`, news comparison window starts 2008-01-01 (about 8 test blocks, 2013-09 to 2021-08), mean sentiment per matched headline with share-of-window counts or a `has_news` flag, no volume/year features, past-only rescaling.
+
+### What's still open
+1. **Build the news features with the D31 rules** (next session starts here).
+2. **Holdout problem:** the TOI file ends 2022-03, so the locked holdout (2025-09 onward) cannot test a TOI-trained news model. Needs a decision before any news result is read as evidence.
+3. Decide whether to evaluate the reduced technical set (LR on `ret_1d`, `volatility_20d`, `PE_percentile`) on the holdout once, or wait until the final design is settled.
+4. GDELT retry by Saif at an off-peak time; the daily saturation question (does a single day still hit 250?) is unanswered.
+5. Open point: dropping bare "Fed" also drops "Fed holds rates steady" headlines; "Federal Reserve" was never on the list.
+6. Decide whether the raw SENSEX CSV should stay tracked in the public repo (D22).
+7. Uncommitted work: D23-D31 edits in `DECISIONS.md`, `src/wf_calibration.py`, `src/diag_single_feature.py`, `src/wf_ci.py`, `src/toi_profile*.py`, `results/phase4/`, `results/news/`, `.gitignore`. Nothing was pushed.
+
+### Cost / external actions
+No paid services. Network use: a handful of GDELT requests, Harvard Dataverse metadata and a one-off 266 MB download into the gitignored `data/external/`, and GitHub API reads. `lightgbm==4.7.0` was installed in the venv, and `requirements.txt` now pins it plus the previously missing packages.
+
+---
+
+
+---
+
 ## Session 2
 **Date:** 2026-09-24 (single-day session, roughly midday into evening based on internal log timestamps: first test ~12:41, last activity ~19:30)
 

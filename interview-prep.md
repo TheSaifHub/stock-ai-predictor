@@ -2,6 +2,46 @@
 
 Grounded in the actual work done each session, not generic ML trivia. Time-series-specific questions are included since they differ meaningfully from the loan project's cross-sectional questions.
 
+## Session 3
+
+**Q: Why does the evaluation use expanding walk-forward folds plus a purge instead of a random split?**
+A: A random split would let the model learn from days after the ones it is tested on, so every metric would be inflated. The folds train on all earlier data and test on the next 12 months, rolling forward 20 times (2005-09 to 2025-08). The target is next-day direction, so the last training row's label uses the first test day's close; that row is purged. The self-test also recomputed the target independently from raw `Close` on 500 random rows and asserted train dates always precede test dates.
+
+**Q: Technical features alone gave 51.7-53.3% accuracy. Why is that a result and not a failure?**
+A: The base rate (always predict "up") averages 53.6% on the same folds, so none of the three models beat it on average, and each beat it in only 4-5 of 20 folds. With a base rate that high, "above 50%" means nothing. The honest conclusion is that the technical feature set carries almost no next-day signal. The harness reports that as the finding, which is what CLAUDE.md's stance on suspiciously good results requires.
+
+**Q: How did you find the one real signal, and how big is it?**
+A: Yesterday-repeats had an AUC of 0.529 in 17 of 20 folds. Logistic Regression on `ret_1d` alone reached 0.540, while the full 9-feature LR fell to 0.502, so the other features diluted it. The coefficient was positive (momentum) in 20 of 20 folds. A 20-day block bootstrap put the AUC CI at [0.525, 0.554], excluding 0.5, but no Brier-skill CI was above zero and accuracy stayed below the base rate. So it ranks days slightly better than chance and is not a usable probability.
+
+**Q: Why a block bootstrap, and what block length?**
+A: Daily data has volatility clustering (|return| autocorrelation about 0.28 for ten lags), so an iid bootstrap would give intervals that are too narrow. I used 20-day blocks: the n^(1/3) rule gives 17 for 4,956 days, and `volatility_20d` is a 20-day window. I tested 1, 10, 20 and 40 days and the AUC CI width stayed between 0.026 and 0.032, because the up/down outcome itself is nearly uncorrelated. Every model was scored on the same resampled days, so comparisons are paired.
+
+**Q: What does "calibrated but useless" mean here, and how did you check for it?**
+A: The Random Forest looked calibrated (ECE 0.023) only because it hardly moved off the base rate (prediction std 0.027). I added a histogram of predicted probabilities and a Brier skill score versus always predicting the training up-rate. All three full models had zero or negative skill; LightGBM was the sharpest and the most overconfident, with 12.8% of predictions outside 0.45-0.65 and its 0.60-0.65 bins resolving up only about 53-54%.
+
+**Q: The reduced feature set was chosen after looking at the folds. How did you handle that honestly?**
+A: I wrote it into `DECISIONS.md` (D28) before running it, with the exact columns (`ret_1d`, `volatility_20d`, `PE_percentile`), the reason `last_dir` was excluded, and the statement that the 20 folds are no longer an unbiased test of it. Only the locked holdout (2025-09-01 onward) is, and it was not touched. The reduced LR got AUC 0.537 [0.521, 0.551] and beat the base rate in 9 of 20 folds, but its mean accuracy was still below the base rate.
+
+**Q: Why switch the news source from GDELT to the Times of India archive?**
+A: GDELT's event-driven query hit the 250-article cap on a single week, and after one successful request every later daily probe returned HTTP 429. The TOI archive is a CC0 download from Harvard Dataverse (DOI 10.7910/DVN/DPQMQH, 266 MB, 2001-2022) with real headline text for VADER. It also removes the rate-limit problem. The costs are that it ends in 2022-03, so it cannot cover the holdout, and the live app would use a different source (train/serve skew).
+
+**Q: What did profiling the TOI file reveal that would have misled a model?**
+A: Daily counts are nearly constant (about 700 per day in 2012-2018, about 499 from 2019), which looks like a per-day sampling cap. The `business` category jumps to 37,886 headlines in 2017 (versus 5-9k elsewhere), and the keyword hits double that year, largely from "GST". Before 2008 up to 42% of trading days have no keyword hit. A model fed raw counts could learn the era instead of the news, so D30 and D31 require mean sentiment per matched headline, shares or a `has_news` flag, no volume or year features, and past-only rescaling.
+
+**Q: How was the keyword filter protected against being tuned to the results?**
+A: The list was fixed in D26 before any news model existed, and D31 changed it (dropping GST and bare "Fed", limiting "budget" to Union/Rail/Interim/Economic Survey, excluding `city.*` and `sports.*`) based on the profile of the data itself, not on any model result. D31 states that it was fixed before any news result was seen.
+
+**Q: What is the biggest remaining weakness in the news plan?**
+A: The locked holdout starts 2025-09, but the TOI file ends 2022-03, so a TOI-trained news model can only be judged on the walk-forward blocks, which were already used for development decisions. With about 8 usable blocks (about 2,000 days) the CIs will be wide. A true out-of-sample test needs a different source, which adds the train/serve skew. It is recorded in D31 as needing a decision before any news result is read as evidence.
+
+**Q: What licensing and data-handling issue did you find?**
+A: The GitHub repo is public and the raw SENSEX CSV plus the derived CSVs are in the pushed first commit. The data source's redistribution terms were not checked, so D22 flags it. The TOI file is CC0 but 266 MB, so `data/external/` is gitignored, and the profiling scripts read it with `python -I` because it is untrusted input.
+
+---
+
+
+---
+
 ## Session 2
 
 **Q: Why did switching to bigger chunks (monthly or bi-weekly) turn out to be a bad idea for the GDELT news backfill, even though it would have meant far fewer API requests?**

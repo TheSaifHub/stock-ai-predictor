@@ -1,5 +1,41 @@
 # Learning Log
 
+## Session 3 (2026-12-03 to 2026-12-04)
+
+### Concepts learned
+- **Walk-forward evaluation:** train on the past, test on the next block, roll forward; anchoring test blocks backward from a holdout keeps every block a full year.
+- **Purging:** a next-day label for the last training row uses the first test day's price, so that row is dropped. It is a one-day overlap, not feature leakage, but removing it is cheap.
+- **A baseline is part of the result:** base rate and "yesterday repeats" run on exactly the same rows. A model "beating 50%" means nothing when the base rate is 53.6%.
+- **AUC versus accuracy versus Brier:** a score can rank days better than chance (AUC 0.54) while accuracy stays below the base rate and Brier skill stays near zero.
+- **Calibration versus sharpness:** a model that always says about 54% is calibrated and useless; the histogram of predicted probabilities and Brier skill versus the base rate expose it.
+- **Block bootstrap:** resampling runs of days keeps volatility clustering; the up/down outcome itself is nearly uncorrelated, so the block length changed the CI width very little here.
+- **Pre-registration and selection bias:** write the feature set down before running it, and state that a set chosen after looking at the folds makes those folds optimistic; only a locked holdout stays unbiased.
+- **Dataset artefacts can masquerade as signal:** per-day headline caps, a category spike in 2017, and a keyword ("GST") that only exists after 2017 would all let a model learn the era instead of the news.
+- **Pooled AUC is not the mean of per-fold AUCs:** per-fold intercepts shift probability levels and blur the pooled ordering.
+
+### Commands used
+- `git ls-files`, `git status`, `git rm --cached`, `git log --stat` (before the instruction to stop using git).
+- `curl` against the GitHub API and the Harvard Dataverse API (metadata, then a plain GET download).
+- `venv/Scripts/python.exe -I` for scripts that read the untrusted downloaded file; `PYTHONPATH=src` for the harness scripts.
+- `node scripts/validate_palette.js` (the dataviz skill) to check the chart colours.
+
+### Approach/method followed
+One module at a time with a self-test before the next: splitter, then baselines and models, then calibration, then bootstrap. Fixed documented defaults, no tuning. Every plan was shown first and approved. Negative results were reported as the result. Each decision went into `DECISIONS.md` (D19-D31) before the next step.
+
+### Blockers hit and how each was resolved
+- **GDELT 429s on every daily probe.** Not resolved. Deferred (D23); Saif will retry off-peak and the TOI archive became the plan B source.
+- **Repo-root worry from Session 1.** Checked and found it was already fixed; the home-folder repo is unrelated.
+- **Weekly chunks skipped a day.** The old `enddatetime` was 00:00 on the last day. Fixed by ending at 23:59:59.
+- **Relative path failed after `cd src`.** Re-ran from the project root.
+- **Misstated fold 16 result in chat** (called RF 61.4% below the 60.6% base; it is 0.8 above). Corrected; the wrong sentence was never on disk.
+- **Chart text overflow and overlap.** Found by looking at the rendered PNG and fixed.
+- **Early TOI rows showed category `unknown`.** Profiling showed this is limited to the early years, so the category filter alone is not the issue.
+
+---
+
+
+---
+
 ## Session 2 (2026-09-24)
 
 ### Concepts learned
