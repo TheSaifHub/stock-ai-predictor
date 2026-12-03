@@ -1,0 +1,190 @@
+{
+  "seed": 42,
+  "min_train_years": 5,
+  "test_months": 12,
+  "purge_days": 1,
+  "holdout_start": "2025-09-01",
+  "development_rows": 6321,
+  "folds": [
+    {
+      "fold": 1,
+      "train_start": "2000-03-30",
+      "train_end": "2005-08-30",
+      "test_start": "2005-09-01",
+      "test_end": "2006-08-31",
+      "n_train": 1364,
+      "n_test": 250
+    },
+    {
+      "fold": 2,
+      "train_start": "2000-03-30",
+      "train_end": "2006-08-30",
+      "test_start": "2006-09-01",
+      "test_end": "2007-08-31",
+      "n_train": 1614,
+      "n_test": 249
+    },
+    {
+      "fold": 3,
+      "train_start": "2000-03-30",
+      "train_end": "2007-08-30",
+      "test_start": "2007-09-03",
+      "test_end": "2008-08-29",
+      "n_train": 1863,
+      "n_test": 249
+    },
+    {
+      "fold": 4,
+      "train_start": "2000-03-30",
+      "train_end": "2008-08-28",
+      "test_start": "2008-09-01",
+      "test_end": "2009-08-31",
+      "n_train": 2112,
+      "n_test": 242
+    },
+    {
+      "fold": 5,
+      "train_start": "2000-03-30",
+      "train_end": "2009-08-28",
+      "test_start": "2009-09-01",
+      "test_end": "2010-08-31",
+      "n_train": 2354,
+      "n_test": 248
+    },
+    {
+      "fold": 6,
+      "train_start": "2000-03-30",
+      "train_end": "2010-08-30",
+      "test_start": "2010-09-01",
+      "test_end": "2011-08-30",
+      "n_train": 2602,
+      "n_test": 251
+    },
+    {
+      "fold": 7,
+      "train_start": "2000-03-30",
+      "train_end": "2011-08-29",
+      "test_start": "2011-09-02",
+      "test_end": "2012-08-31",
+      "n_train": 2853,
+      "n_test": 251
+    },
+    {
+      "fold": 8,
+      "train_start": "2000-03-30",
+      "train_end": "2012-08-30",
+      "test_start": "2012-09-03",
+      "test_end": "2013-08-30",
+      "n_train": 3104,
+      "n_test": 249
+    },
+    {
+      "fold": 9,
+      "train_start": "2000-03-30",
+      "train_end": "2013-08-29",
+      "test_start": "2013-09-02",
+      "test_end": "2014-08-28",
+      "n_train": 3353,
+      "n_test": 246
+    },
+    {
+      "fold": 10,
+      "train_start": "2000-03-30",
+      "train_end": "2014-08-27",
+      "test_start": "2014-09-01",
+      "test_end": "2015-08-31",
+      "n_train": 3599,
+      "n_test": 247
+    },
+    {
+      "fold": 11,
+      "train_start": "2000-03-30",
+      "train_end": "2015-08-28",
+      "test_start": "2015-09-01",
+      "test_end": "2016-08-31",
+      "n_train": 3846,
+      "n_test": 246
+    },
+    {
+      "fold": 12,
+      "train_start": "2000-03-30",
+      "train_end": "2016-08-30",
+      "test_start": "2016-09-01",
+      "test_end": "2017-08-31",
+      "n_train": 4092,
+      "n_test": 247
+    },
+    {
+      "fold": 13,
+      "train_start": "2000-03-30",
+      "train_end": "2017-08-30",
+      "test_start": "2017-09-01",
+      "test_end": "2018-08-31",
+      "n_train": 4339,
+      "n_test": 250
+    },
+    {
+      "fold": 14,
+      "train_start": "2000-03-30",
+      "train_end": "2018-08-30",
+      "test_start": "2018-09-03",
+      "test_end": "2019-08-30",
+      "n_train": 4589,
+      "n_test": 244
+    },
+    {
+      "fold": 15,
+      "train_start": "2000-03-30",
+      "train_end": "2019-08-29",
+      "test_start": "2019-09-03",
+      "test_end": "2020-08-31",
+      "n_train": 4833,
+      "n_test": 247
+    },
+    {
+      "fold": 16,
+      "train_start": "2000-03-30",
+      "train_end": "2020-08-28",
+      "test_start": "2020-09-01",
+      "test_end": "2021-08-31",
+      "n_train": 5080,
+      "n_test": 249
+    },
+    {
+      "fold": 17,
+      "train_start": "2000-03-30",
+      "train_end": "2021-08-30",
+      "test_start": "2021-09-01",
+      "test_end": "2022-08-30",
+      "n_train": 5329,
+      "n_test": 248
+    },
+    {
+      "fold": 18,
+      "train_start": "2000-03-30",
+      "train_end": "2022-08-29",
+      "test_start": "2022-09-01",
+      "test_end": "2023-08-31",
+      "n_train": 5577,
+      "n_test": 249
+    },
+    {
+      "fold": 19,
+      "train_start": "2000-03-30",
+      "train_end": "2023-08-30",
+      "test_start": "2023-09-01",
+      "test_end": "2024-08-30",
+      "n_train": 5826,
+      "n_test": 247
+    },
+    {
+      "fold": 20,
+      "train_start": "2000-03-30",
+      "train_end": "2024-08-29",
+      "test_start": "2024-09-02",
+      "test_end": "2025-08-28",
+      "n_train": 6073,
+      "n_test": 247
+    }
+  ]
+}

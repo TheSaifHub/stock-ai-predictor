@@ -96,6 +96,10 @@ def load_dataset(
         raise ValueError("duplicate dates in feature file")
 
     df["y"] = make_target(df)
+    # direction of day t's own move (Close_t > Close_{t-1}); known at close of t. Only used by the
+    # "yesterday repeats" baseline, never as a model feature. Computed BEFORE warm-up rows are dropped.
+    df["last_dir"] = (df["Close"] > df["Close"].shift(1)).astype(float)
+    df.loc[df["Close"].shift(1).isna(), "last_dir"] = np.nan
 
     if extra_features is not None:
         ef = extra_features.copy()
@@ -119,7 +123,8 @@ def load_dataset(
              f"NaN counts by feature among dropped rows: {per_col}. No imputation.")
     df = df[~(no_target | warmup)].reset_index(drop=True)
     df["y"] = df["y"].astype(int)
-    return df[["Date", "Close", "y"] + features]
+    df["last_dir"] = df["last_dir"].fillna(0).astype(int)
+    return df[["Date", "Close", "y", "last_dir"] + features]
 
 
 def split_holdout(df: pd.DataFrame, confirm_final_evaluation: bool = False):

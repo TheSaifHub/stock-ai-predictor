@@ -133,3 +133,33 @@ One entry per meaningful decision and its reasoning. Kept separate from `memory.
 **Finding:** the repo `TheSaifHub/stock-ai-predictor` is **public** (`"private": false` from the GitHub API). The local `origin` URL still uses the old name `stock-ai-analyst`, which redirects. Two commits exist locally; the remote is at the first commit, so nothing from the latest commit has been pushed.
 **Flag:** `data/SENSEX_01012000_02092026.csv` (and the derived `clean_sensex_data.csv` and `technical_features.csv`) are tracked, so they are already public on GitHub in the first commit. CLAUDE.md does not say the data may be redistributed. Please confirm the data source's terms. If redistribution is not allowed, the files would need untracking, and because they are already in the public history, removing them from history would need a rewrite plus a force push, which I will not do without explicit approval.
 **Not changed:** the CSVs are still tracked, per your instruction.
+
+### D23. News deferred; the "transient 429" reading from D19 is weakened (2026-12-03)
+**Decision:** no further GDELT requests from me. Saif will retry GDELT himself at an off-peak time. The D19 probe got one 200, but the later daily probes (D20) returned 429 on every attempt, including a plain single request after a long pause. So the D19 "transient load" reading is only partly supported; two requests never separated load from a stricter shared-IP limit.
+**Fallback sources for historical Indian financial headlines (research only, nothing implemented; found via web search, not verified by downloading anything):**
+1. **Times of India headlines archive (Harvard Dataverse, mirrored on Hugging Face as `times_of_india_news_headlines`).**
+   - Coverage: start of 2001 to mid-2020, about 3.3 million rows. I found no 2024-or-later version.
+   - Text: yes. Fields are publish date, headline category and headline text, so VADER can score it.
+   - Cost and limits: free, licensed CC0. Download is a one-off file, so there are no rate limits.
+   - Caveats: it is all TOI headlines across every category, not only finance, so we would filter by category and event keywords. It does not cover our 2024-09 to 2026-09 pilot window. It would cover 2001 to 2020 training history. Two different Dataverse DOIs appeared in results, so check which record is current.
+2. **GDELT GKG 2.x bulk files, or the same tables in BigQuery.**
+   - Coverage: GKG 2.0 from February 2015, GKG 1.0 from 2013, as I understand it.
+   - Text: **unsure.** I could not confirm that headline text is included. GKG is mainly themes, entities and a pre-computed tone score (V2Tone), keyed to a source URL. I recall that GKG 2.1 may carry a page title in its extras field, but this is unconfirmed. Check the GKG codebook before relying on it.
+   - Cost and limits: the bulk files are free to download. BigQuery has a free monthly allowance of about 1 TiB of queries, per older sources, and one wide GKG query can use a terabyte or more. Verify current Google Cloud terms.
+   - Caveats: using GDELT's own tone score would bypass VADER, which changes the v1 design. It is a different access path to the same provider, so the data may be the same content we are rate-limited on.
+3. **Commercial or academic Indian finance headline datasets** (for example the Hugging Face `kdave/Indian_Financial_News`, the "NIFTY Financial News Headlines" paper dataset, and paid Economic Times feeds).
+   - Coverage: **unknown for the first two.** The search results did not give the outlets or the years. A vendor Economic Times feed appears to offer only about the last 30 days plus records from February 2025, as a paid product.
+   - Text: probably yes for the headline datasets, unconfirmed.
+   - Cost and limits: the Hugging Face datasets are likely free, but I did not check their licences.
+   - Caveats: needs checking one by one. Finance-specific sources are the best fit for the event-driven design in D17.
+**Honest summary:** only the TOI archive is confirmed to have headline text and a clear free licence, but it ends in 2020, so it cannot fill the recent pilot window. Whether any of these gives 2021–2026 coverage is unresolved.
+
+### D24. Fixed default model settings for Phase 4 v1 (`src/wf_models.py`, no tuning)
+**Features (9):** `PE_percentile, RSI, bear_market_flag, RSI_overbought, RSI_oversold_in_bear, volatility_20d, volatility_60d` (numeric) plus `month, day_of_week` (one-hot, encoder fit on each fold's training rows only). LR scales the numeric columns, also fit per fold.
+**Logistic Regression:** C=1.0, L2, lbfgs, max_iter=2000, seed 42. These are scikit-learn's defaults, kept as the interpretable baseline.
+**Random Forest:** 300 trees, max_depth=4, min_samples_leaf=50, max_features="sqrt", seed 42. The depth and leaf limits are there to prevent the Session 1 overfit, where an unconstrained forest reached 100% train accuracy.
+**LightGBM:** 200 trees, learning_rate=0.03, max_depth=3, num_leaves=8, min_child_samples=50, subsample=0.8 (every iteration), colsample_bytree=0.8, reg_lambda=1.0, seed 42, single-threaded for determinism. Shallow trees, a low learning rate and a large minimum leaf size are standard guards for a noisy, low-signal target. These are chosen by convention, not by looking at test results.
+**Baselines:** base rate predicts the majority class of each fold's training rows (constant score, so AUC is 0.5 by construction). Yesterday-repeats predicts that tomorrow moves like today's `Close_t > Close_{t-1}`.
+**"Beats the base rate":** strictly greater accuracy than the base-rate baseline in the same fold. Ties do not count. A model that always predicts "up" will tie the baseline.
+**Holdout:** not requested by any code in this module.
+**Outputs:** `results/phase4/fold_metrics_long.csv` (train and test), `fold_table_test.csv`, `fold_table_train_acc.csv`, `per_class_prf_test.csv`, `model_config.json`.

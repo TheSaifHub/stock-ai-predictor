@@ -1,0 +1,45 @@
+{
+  "seed": 42,
+  "features": [
+    "PE_percentile",
+    "RSI",
+    "bear_market_flag",
+    "RSI_overbought",
+    "RSI_oversold_in_bear",
+    "volatility_20d",
+    "volatility_60d",
+    "month",
+    "day_of_week"
+  ],
+  "models": {
+    "logistic_regression": {
+      "C": 1.0,
+      "penalty": "l2",
+      "solver": "lbfgs",
+      "max_iter": 2000,
+      "random_state": 42
+    },
+    "random_forest": {
+      "n_estimators": 300,
+      "max_depth": 4,
+      "min_samples_leaf": 50,
+      "max_features": "sqrt",
+      "random_state": 42,
+      "n_jobs": 1
+    },
+    "lightgbm": {
+      "n_estimators": 200,
+      "learning_rate": 0.03,
+      "max_depth": 3,
+      "num_leaves": 8,
+      "min_child_samples": 50,
+      "subsample": 0.8,
+      "subsample_freq": 1,
+      "colsample_bytree": 0.8,
+      "reg_lambda": 1.0,
+      "random_state": 42,
+      "n_jobs": 1,
+      "verbose": -1
+    }
+  }
+}
