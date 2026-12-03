@@ -41,7 +41,8 @@ CHECKPOINT_PATH = "data/.news_backfill_checkpoint.json"
 OUTPUT_PATH = "data/news_sentiment_pilot.csv"
 
 PILOT_MONTHS = 24  # "last 2 years" pilot scope
-CHUNK_DAYS = 7
+CHUNK_DAYS = 0  # DAILY chunks: chunk_end == chunk_start (inclusive span of CHUNK_DAYS+1 days). See DECISIONS.md D20.
+GDELT_CAP = 250  # GDELT's hard maxrecords cap; a chunk returning this many is truncated (saturated)
 FIRST_DAY_LOOKBACK = 5  # calendar-day buffer for the very first trading day's window
 
 GDELT_URL = "https://api.gdeltproject.org/api/v2/doc/doc"
@@ -59,7 +60,7 @@ GDELT_QUERY = (
     'OR "Federal Reserve" OR "global market crash") '
     "sourcecountry:India sourcelang:english"
 )
-BASE_SLEEP_SECONDS = 30  # generous spacing between EVERY chunk request (not just retries
+BASE_SLEEP_SECONDS = 10  # generous spacing between EVERY chunk request (not just retries
                          # after a 429) -- raised from 6s to reduce how often we trigger
                          # the shared-IP rate limit in the first place, per Saif's direction
                          # to treat this as a patient multi-session job rather than
@@ -92,7 +93,7 @@ def _fetch_chunk(chunk_start: date, chunk_end: date) -> list[dict]:
         "format": "json",
         "maxrecords": 250,
         "startdatetime": chunk_start.strftime("%Y%m%d") + "000000",
-        "enddatetime": chunk_end.strftime("%Y%m%d") + "000000",
+        "enddatetime": chunk_end.strftime("%Y%m%d") + "235959",  # inclusive end of day (was 000000, which silently dropped the last day of every multi-day chunk)
         "sort": "datedesc",
     }
     delay = INITIAL_BACKOFF_SECONDS
@@ -210,6 +211,11 @@ def fetch_and_cache_headlines(start: date, end: date) -> None:
             cache_rows.append(pd.DataFrame(rows))
         n_fetched += len(rows)
         _log(f"    got {len(rows)} articles")
+        if len(articles) >= GDELT_CAP:
+            _log(f"    WARNING: chunk {chunk_key} hit the {GDELT_CAP}-record cap -- TRUNCATED/saturated")
+            state.setdefault("saturated_chunks", [])
+            if chunk_key not in state["saturated_chunks"]:
+                state["saturated_chunks"].append(chunk_key)
 
         completed.add(chunk_key)
         state["completed_chunks"] = sorted(completed)

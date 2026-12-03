@@ -3,3 +3,8 @@ numpy
 matplotlib
 seaborn
 jupyter
+nbformat==5.11.1
+scikit-learn==1.9.1
+requests==2.34.2
+vaderSentiment==3.3.2
+lightgbm==4.7.0
