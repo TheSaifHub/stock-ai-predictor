@@ -2,6 +2,17 @@
 
 Grounded in the actual work done each session, not generic ML trivia. Time-series-specific questions are included since they differ meaningfully from the loan project's cross-sectional questions.
 
+## Session 4
+
+**Q: How did you test whether headlines added information?**
+A: Compared the same LR with and without three news features on identical training and test dates. We fixed the rule before fitting: the paired 95% block-bootstrap interval for the AUC gain had to sit above zero, and Brier skill had to hold steady or improve. Across 1,976 test days the interval was −0.02375 to +0.00935. News stayed out of the model.
+
+**Q: Why did the economic conclusion change when execution moved to the next open?**
+A: The signal needs the completed close. Assuming a fill at that close credits the signal with a price it could not reliably trade at. At 5 bps per side its development CAGR fell from +9.35% with idealised execution to −1.51% open-to-open. Holding 57.76% exposure every day earned +7.53% with less volatility than the signal.
+
+**Q: How did you interpret the final holdout and verify deployment?**
+A: We froze price-only LR before opening the holdout. Its 248-day AUC was 0.5108, with a 95% interval from 0.4272 to 0.5941. Accuracy was below the majority baseline and Brier skill was slightly negative. We preserved that result and checked deployment separately: the public predictor reproduced all 248 saved probabilities exactly from 21-row OHLC windows.
+
 ## Session 3
 
 **Q: Why does the evaluation use expanding walk-forward folds plus a purge instead of a random split?**
@@ -90,3 +101,23 @@ A: Rerun the feature-computation function on a prefix of the dataset (e.g. the f
 
 **Q: What's the difference between the Phase 1 EDA's "bear market" regime table and the Phase 3 `bear_market_flag` feature, and why do both need to exist separately?**
 A: The Phase 1 table marks an entire peak-to-recovery *window* as "bear market," including the whole recovery leg — but knowing when the recovery completes (the window's end date) is future information relative to any date before that recovery actually happens, so directly reusing that table as a feature would leak. The Phase 3 feature instead asks a question answerable in real time, using only past-and-current data: "is today's drawdown from the running all-time high at or beyond -20%?" It flags fewer days than the retrospective window would (22.39% of history vs. the much larger day-count implied by full recovery windows) because it turns off the moment drawdown improves past -20%, even while the market is still technically mid-recovery under the Phase 1 definition. Both serve legitimate but different purposes: the retrospective table for describing history accurately in a report, the real-time flag for anything the model will actually use to predict the future.
+
+## Session 5
+
+**Q: How does FastAPI serve the same model that was evaluated?**
+A: `/api/read` passes recent completed OHLC bars to `src.predict.predict`, which loads the frozen pipeline and derives the inputs from the latest 21 bars. Pydantic defines the probability, factors, metrics and date returned to the app. The separate history route supplies the chart and saved economic results.
+
+**Q: What does the user see if price retrieval fails?**
+A: The API reads the cleaned CSV, runs the same predictor, and returns the actual last row date with `stale=true`. The dashboard displays that date and a stale-data badge. If the API itself is unavailable, the page offers a retry. We exercised both paths locally.
+
+**Q: Why put the cache in the API?**
+A: Multiple visitors can share one provider fetch per lookback. Each lookback has an in-process lock and a default 30-minute expiry. A second read during the forced-failure check reused the fallback with just one provider attempt. Each server process has its own cache.
+
+**Q: What does the predict.py self-test establish?**
+A: `.\venv\Scripts\python.exe -m src.predict` replays 248 saved 21-row OHLC windows and checks exact equality with their saved holdout probabilities. Session 4 verified that replay. It checks inference consistency without refitting or reopening the holdout. Session 5 separately checked HTTP responses and rendering.
+
+**Q: Why show the training base rate and the holdout interval beside the probability?**
+A: The 54.8% live read was close to the 53.7% training up-rate. Holdout AUC was 0.511 with a 95% interval of 0.43–0.59, which includes chance at 0.50. The gauge marker and track-record copy give users both comparisons before they interpret the estimate.
+
+**Q: When do you set NEXT_PUBLIC_API_URL for deployment?**
+A: Set it to the API origin before `npm.cmd run build`. Next.js inlines direct public-variable references in browser bundles at build time, so a changed public URL requires rebuilding those bundles. This dashboard fetches from the server-rendered page. The local instructions keep the same variable set for both build and start.

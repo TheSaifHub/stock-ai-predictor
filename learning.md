@@ -1,5 +1,19 @@
 # Learning Log
 
+## Session 4 (2026-12-06)
+
+### Concepts and method
+- Fixed the comparator, decision rule, and prediction cutoff before fitting news models. Paired both arms by date, retained no-news days, fit scaling on training rows, and resampled identical 20-day blocks. Consistent LR coefficient signs across eight fits did not establish incremental predictive value.
+- Distinguished the prediction target (next close versus today's close) from a realizable holding period (next open to following open). Comparing at equal average exposure separates the effects of market timing and simply holding more cash.
+- Froze price-only LR for live feature availability and evaluated the holdout once. The AUC interval includes both chance and the development AUC. For repeatable deployment checks, replay saved OHLC windows without rerunning the evaluation.
+
+### Commands used
+Used the project venv to run `src/toi_filter.py`, `src/news_features.py`, `src/wf_news.py`, `src/d35_freeze.py`, and `src/final_evaluation.py development`. The historical one-time invocation was `src/final_evaluation.py open-once`. The repeatable deployment check is `.\venv\Scripts\python.exe -m src.predict`.
+
+### Blockers and resolutions
+- The first annual news summary stopped in 2008 because an example-printing loop overwrote the archive end date. Renamed the loop variable and verified the rebuilt summary through March 2022.
+- The TOI archive ends before the holdout, and daily P/E lacks a reliable free live source. Used matched development folds for the exploratory news question and price-derived inputs for the frozen model.
+
 ## Session 3 (2026-12-03 to 2026-12-04)
 
 ### Concepts learned
@@ -100,3 +114,17 @@ One module at a time with a self-test before the next: splitter, then baselines 
 4. **Phase 1's retrospective bear-market table would leak if reused as a Phase 3 feature.** Resolved by designing a separate, real-time-safe definition (expanding-max drawdown threshold) specifically for the live feature, keeping the retrospective definition only for descriptive Phase 1 analysis.
 5. **No `ANTHROPIC_API_KEY` configured, blocking the CLAUDE.md-specified LLM-based sentiment design.** Resolved per Saif's explicit direction: redesigned the news-sentiment architecture around VADER (free, rule-based, offline), updating CLAUDE.md itself to document this as a deliberate v1 trade-off, while keeping the `get_sentiment()` interface swappable for an LLM-based scorer later.
 6. **GDELT rate-limiting (HTTP 429) persisted even with generous manual wait times**, and a stdout-buffering issue hid all progress output from a backgrounded smoke test, making it look stuck with no diagnostic information. **Not yet resolved** — the smoke test was stopped cleanly at session end rather than left running, and both issues are logged as explicit next-session TODOs (see `memory.md`).
+
+## Session 5 (2026-12-06)
+
+### Concepts and method
+- Verified the backend contract before building the pages. The API owns price retrieval, caching and inference. Pydantic defines the response fields consumed by the frontend.
+- Tested two failure modes separately. A failed Yahoo fetch still produced a real, dated prediction from the CSV. Stopping the API exercised the dashboard's retry state. Repeating the fallback read also confirmed the 30-minute cache avoided a second provider call.
+- Checked the production page against the live API, then checked that the chart created its canvas in a browser. After the UI polish, rebuilt both routes. The session date under the gauge is a weekday estimate because the UI has no exchange-holiday calendar.
+
+### Commands used
+Served FastAPI with `.\venv\Scripts\python -m uvicorn api.main:app --port 8173` and checked `curl.exe -fsS http://127.0.0.1:8173/api/read` and `curl.exe -fsS http://127.0.0.1:8173/api/history`. Used port 8000 for frontend integration. Ran `npm.cmd run build` in `frontend/` and `npm.cmd --prefix frontend run build` from the root after polishing the UI. The README records the local build and start sequence.
+
+### Blockers and resolutions
+- npm could not write to its Windows package cache (EPERM). Retried with approved cache access; installation and the production build succeeded.
+- The first headless DOM dump did not confirm the chart. Waited for hydration through Edge DevTools and verified canvas elements alongside the API-backed 54.8% read.

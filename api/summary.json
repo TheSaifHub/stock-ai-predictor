@@ -1,0 +1,17 @@
+{
+  "dev_auc": 0.539012408328968,
+  "holdout_auc": 0.51080,
+  "holdout_auc_ci_95": [0.42718, 0.59410],
+  "cagr_at_5bps_per_side": {
+    "development": {
+      "signal": -0.015066457756583773,
+      "buy_and_hold": 0.1228289298782339,
+      "matched_exposure": 0.07527855223551527
+    },
+    "holdout": {
+      "signal": -0.14069582190597585,
+      "buy_and_hold": -0.04489505444353925,
+      "matched_exposure": -0.0218598747928751
+    }
+  }
+}

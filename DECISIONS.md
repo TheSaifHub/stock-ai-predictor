@@ -293,3 +293,52 @@ Restricting to the `business` category removes most of this, but `business` is m
 - **The locked holdout (2025-09-01 onward) cannot test a TOI-trained news model**, because the TOI file ends in 2022-03. The news model can only be judged on the walk-forward blocks, which are already used for development decisions (D28). A true out-of-sample test of the news features would need a different source, which brings in the train/serve skew from D26. This needs a decision before any news result is read as evidence.
 - The 2013–2021 window excludes the sparse pre-2008 years, which D30 showed have 14–42% empty trading days.
 **Next session starts from:** build the news features with these rules.
+
+### D32. Exploratory news comparison (pre-registered 2026-12-06)
+Use data from 2008-01-01 onward and complete D31 test folds only (approximately September 2013 through August 2021). Both arms use identical training and test rows, folds and seed. Compare the D28 reduced technical set (`ret_1d`, `volatility_20d`, `PE_percentile`) against those same features plus news. Fit LR (primary) and RF with D24's fixed settings.
+
+For each model, pair the two arms' out-of-fold predictions by trading day. Using D29's paired moving-block bootstrap (20 trading days, 2,000 draws, seed 42), compute the percentile 95% CI for AUC_news − AUC_technical. Report that news helps only if the lower bound is strictly above zero AND news Brier skill against the same base-rate forecast is at least the technical arm's skill. Otherwise report no evidence that news helps. LR determines the primary conclusion. Report RF separately.
+
+This comparison is exploratory. TOI ends in March 2022 and the locked holdout begins in September 2025, so the TOI news model cannot be evaluated there. The reduced technical model remains the holdout candidate unless news passes the pre-registered rule and a news source covering 2022 onward through the holdout is later found.
+
+### D33. Pre-open news timing and market-report exclusion (2026-12-06)
+Fixed before seeing any news-model results. For row T the prediction is made before the next actual SENSEX session opens. Assign each dated TOI headline to the last trading date on or before publication, including special weekend sessions. The eligible publication dates run from T inclusive to the next trading date exclusive. This supersedes D31's forward mapping. Date-only TOI data cannot distinguish pre-open headlines on the target date, so exclude that entire date.
+
+After D31 deduplication, category and keyword checks, exclude reports describing Sensex/Nifty moves using case-insensitive index-level, close, point-change and directional phrases near the index name. Keep other eligible headlines. This text heuristic avoids repeating price information already in ret_1d. Review seeded samples of both groups for errors.
+
+For each archive-covered trading window, use the shared mean VADER compound of retained headlines, their share of all distinct (publication date, headline) TOI entries in that same window before category or keyword exclusions, and a binary has_news flag. Leave sentiment missing on empty days. Emit no raw counts or calendar features and apply no rescaling. D32's comparison and holdout rules still apply.
+
+### D34. Exploratory D32 comparison on D33 news (2026-12-06)
+Ran `src/wf_news.py` with seed 42 on data from 2008-01-01. Eight complete September–August blocks (2013–14 through 2020–21) yielded 1,976 paired out-of-fold days. D21 expanding training windows, five-year minimum, one-row purge, identical dates in each arm. D24 LR and RF settings. A used D28's three features, B added mean_sentiment, headline_share and has_news. No-news rows stayed in both arms, with missing sentiment set to zero inside B's pipeline. LR scaling was fitted separately on each training fold.
+
+Pooled B minus A, with paired D29 percentile intervals (20-day moving blocks, 2,000 resamples):
+
+| Model | AUC difference [95% CI] | Brier-skill difference [95% CI] |
+|---|---|---|
+| LR (primary) | −0.00697 [−0.02375, +0.00935] | +0.00021 [−0.00580, +0.00532] |
+| RF | −0.01677 [−0.03187, −0.00176] | −0.00272 [−0.00772, +0.00154] |
+
+D32 verdict: no evidence that news helps. The primary LR AUC interval crosses zero. RF's AUC interval lies below zero. Across all eight LR fits, standardized mean sentiment coefficients were positive, headline share and has_news coefficients negative. The reduced technical model remains the holdout candidate. The holdout stayed locked.
+
+Full-precision fold dates, counts, coverage and scores are in `results/phase4/d34_folds.csv`, coefficients in `results/phase4/d34_coefficients.csv`, and paired intervals in `results/phase4/d34_pooled.csv`.
+
+### D35. Final candidate frozen for deployability (2026-12-06, before comparison runs)
+The holdout candidate is D24 logistic regression with features in order: ret_1d and volatility_20d. Both derive from daily SENSEX prices. Daily index P/E lacks a reliable free live source for the app. Deployability determines this choice regardless of the development comparison with D28's three-feature LR. News is excluded from model inputs and may appear only as app context.
+
+For the eventual single holdout evaluation, fit the scaler and LR on all eligible development rows beginning 2000-03-30, ending before 2025-09-01 with the final pre-boundary trading row purged because its label reaches the holdout. Use D24 settings without tuning or recalibration. Report raw LR probabilities. Freeze the metrics: pooled holdout ROC-AUC with a 95% percentile moving-block bootstrap CI (20 trading days, 2,000 draws, seed 42), Brier skill against the constant final-training up-rate, accuracy at 0.5 versus the training-majority classifier, and a reliability table showing counts, mean prediction and observed up-rate in fixed probability deciles. About 248 holdout days give a wide interval and cannot on their own confirm or deny an AUC of 0.54. Keep the holdout locked during this step.
+
+Development transparency: compare both LRs on identical rows of the original 20 D21 folds. Educational economic sanity check only: use the frozen price-only model's out-of-fold predictions. For each next close-to-close index return, hold one unit of exposure if p strictly exceeds that fold's training up-rate, otherwise hold cash. Assume zero cash return and risk-free rate, price returns without dividends, and execution at the signal close (an idealization). Carry positions across fold boundaries. Start and finish in cash. Charge 0, 5 or 10 bps of wealth per one-way entry or exit, including initial entry and final liquidation, for both the signal and continuous buy-and-hold. Count each side as one trade. Compound net returns; use elapsed calendar time for CAGR, 252 sessions/year and sample standard deviation for annualized volatility and Sharpe, and peak-to-trough equity loss including initial wealth for maximum drawdown.
+### D36. Execution and exposure protocol (2026-12-06, before rerun and holdout opening)
+Use the frozen D35 signal after close T, long only when raw probability exceeds the training up-rate (fold-specific on development, final training rate on holdout). Enter at the next session's open and earn the return through the following open. Use only complete open-to-open intervals within each evaluation period. Carry positions across contiguous intervals and liquidate at the final available open. Use zero cash and risk-free rates. Compare full buy-and-hold and daily constant-weight buy-and-hold at the signal's mean invested fraction; charge proportional turnover including rebalancing, entry and exit. Report mean exposure, fraction of intervals invested, net CAGR, annualized volatility, Sharpe, drawdown and break-even one-way cost against full buy-and-hold. Apply 0, 5 and 10 bps per side, with 5 bps the holdout headline case. D35 close execution is an idealised (look-ahead) reference only. These are educational checks. Evaluate D35 predictive metrics on all labeled holdout rows, independent of economic interval availability. Once opened, the holdout is spent.
+
+### D37. Final holdout opened and spent
+Opened once at **2026-12-06 13:29:33 UTC**. The frozen D35 scaler and LR were packaged with their raw-OHLC transformer. The model uses 21 daily prices for the rounded percentage price change and 20-return annualized sample volatility. No refitting, feature changes, or threshold changes based on the holdout.
+
+248 labeled signal dates (2025-09-01 through 2026-08-31). AUC 0.51080, 95% D35 block interval [0.42718, 0.59410]. Brier skill −0.00354 versus the fixed 0.5372567632 training up-rate. Accuracy 47.98% versus 50.00% training-majority accuracy. The interval includes both 0.50 and 0.54. In the three occupied deciles (40–50%, 50–60%, 60–70%) the counts were 11, 236, 1, mean forecasts 48.76%, 53.97%, 62.20% and realized up rates 72.73%, 49.15%, 0%. See `results/phase4/d37_reliability.csv`.
+
+The D36 educational open-execution check used 4,955 complete development intervals and 247 holdout intervals. At 5 bps per side the holdout signal earned −14.07% CAGR with 10.89% annualized volatility, −1.361 Sharpe and −17.57% maximum drawdown. Full and exposure-matched buy-and-hold CAGRs were −4.49% and −2.19%. The signal was invested 54.66% of the time. Break-even versus full buy-and-hold requires a rebate of 3.63 bps per side (development: 6.95 bps). All three costs and both benchmarks are in `results/phase4/d36_economic.csv` and `results/phase4/d37_economic.csv`. D35 close execution is retained solely as an idealised (look-ahead) reference.
+
+The deployed pipeline agreed with predictions from the original frozen scaler/LR on stored feature columns within 2.23e-16. The public prediction function reproduced all 248 saved probabilities bit for bit from 21-row OHLC windows using the saved replay fixture.
+
+### D38. Lean Phase 5 frontend (2026-12-06)
+Use Next.js App Router, TypeScript and Tailwind with native fetch, a loading skeleton and a retry state. Two read-only API calls suffice, so omit shadcn/ui and TanStack Query. Lightweight Charts renders daily closes and Framer Motion animates the probability gauge. Read the backend origin from NEXT_PUBLIC_API_URL. Keep the model card static and fetch each market read from the API, which owns the 30-minute data cache.

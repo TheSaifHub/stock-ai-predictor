@@ -1,0 +1,22 @@
+@import "tailwindcss";
+:root{color-scheme:dark;--mint:#75e4bb}
+body{margin:0;background:#0a1119;color:#eef4f6;font-family:Inter,"Segoe UI",sans-serif;line-height:1.55}
+.wrap{width:min(1100px,92%);margin:auto}
+header{background:#101a24;border-bottom:1px solid #273541}
+nav{min-height:64px;font-size:1rem}
+a{color:var(--mint)}a:hover{text-decoration:underline}a:focus-visible{outline:2px solid var(--mint);outline-offset:4px}
+.brand{color:#edf4f6;font-weight:700}.brandmark{font-size:1.6rem;vertical-align:middle;color:var(--mint);margin-right:6px}
+h1,h2,h3{line-height:1.18;font-weight:650}h1{font-size:clamp(2.2rem,5vw,3.9rem);letter-spacing:-.055em;margin:38px 0 22px}
+h2{font-size:1.4rem;letter-spacing:-.03em}h3{font-size:1.1rem}.heading,.sectionhead{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.heading{margin-bottom:12px}.meta,small{font-size:.9375rem;color:#aabcc9;font-variant-numeric:tabular-nums}
+.badge{background:#49391b;color:#ffda86;padding:3px 8px;border-radius:5px}
+.panel{padding:clamp(18px,3vw,32px);border:1px solid #293845;border-radius:15px;background:#101a24;margin-bottom:16px;min-width:0}
+.overview{display:grid;grid-template-columns:1fr 1.2fr;gap:16px}
+p,li{color:#c2cfd9}p{margin:.7em 0}ul{padding-left:1.15rem;list-style:disc}li{margin:.5em 0}li::marker{color:var(--mint)}
+.panel h3:not(:first-child){margin-top:1.4rem}.track{font-size:1.1rem}.track strong{color:var(--mint)}
+.gauge{text-align:center;margin:16px auto 0;max-width:290px}.gauge svg{width:100%}.gauge text{fill:#afbeca;font-size:15px}.gauge .gauge-number{fill:var(--mint);font-size:32px;font-weight:650}
+.chart{height:clamp(230px,34vw,350px);margin-top:14px}.group-title{font-size:2rem;margin:32px 0 16px}
+.findings{grid-template-columns:1fr 1fr}table{width:100%;margin-top:20px;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{padding:10px 4px;border-top:1px solid #293845;text-align:right}th:first-child{text-align:left}thead{color:#aabcc9;font-size:.88rem}
+footer{border-top:1px solid #293845;color:#aabcc9;padding:20px 0 32px;font-size:.875rem}.skeleton{height:240px}
+@media(max-width:700px){.overview{grid-template-columns:1fr;gap:0}.heading{display:block;margin-bottom:16px}.heading h1{margin-bottom:6px}nav{font-size:.875rem}table{font-size:.88rem}}

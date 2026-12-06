@@ -72,6 +72,16 @@ Entire session focused on debugging and hardening the news backfill pipeline (`s
 
 No git commits were made this session (none were requested).
 
+## Session 4 — 2026-12-06
+
+**Start:** 2026-12-06, exact start time unrecorded. **End:** 2026-12-06 19:04:38 IST (+05:30).
+
+- **D32–D34:** Built and audited the TOI headline filter and VADER features. Used actual SENSEX sessions and a before-next-open cutoff. Removed index-move reports, retained rupee headlines. On eight identical walk-forward test blocks (1,976 days), the primary LR's news-minus-technical AUC difference was −0.00697 (95% CI −0.02375 to +0.00935). News failed the pre-registered rule and may appear only as app context.
+- **D35:** Froze D24 LR on daily price return and 20-day volatility for live deployability. Fitted on 6,321 development rows through 2025-08-28 after purging. Across the original 20 development folds, pooled AUC was 0.5390 and accuracy 53.27%.
+- **D36:** Replaced idealised signal-close execution with next-open execution for the educational check. At 5 bps per side, development signal CAGR was −1.51% versus +12.28% for full buy-and-hold and +7.53% for the exposure-matched benchmark.
+- **D37:** Opened the final holdout once at 2026-12-06 13:29:33 UTC. On 248 days, AUC was 0.5108 [0.4272, 0.5941], Brier skill −0.00354, accuracy 47.98% versus 50.00% majority accuracy. At 5 bps the signal earned −14.07% CAGR across 247 open-to-open intervals. **Holdout spent.** Preserve the frozen model, features and threshold.
+- **Handoff:** `models/sensex_model.joblib` and `src/predict.py` serve probabilities from 21 daily OHLC rows. Replay of all 248 saved predictions passed exactly. Full results are in `results/phase4/` and D32–D37 in `DECISIONS.md`. The model card and Phase 5 app integration remain open. Wait for Saif's explicit request before starting Phase 5.
+
 ---
 
 ## Session 1
@@ -100,3 +110,12 @@ First working session on the project. Went end-to-end through environment setup,
 4. **The core deliverable that's still pending**: re-run the Logistic Regression sanity check with technical features + the 2-year news sentiment feature, train/test split within that window, to see if news sentiment adds any signal before deciding whether to invest in the full historical backfill.
 
 No git commits were made this session (none were requested).
+
+## Session 5 — 2026-12-06
+
+**Start:** 2026-12-06, exact start time unrecorded. API setup was underway by 19:18:37 IST. **End:** 2026-12-06 20:40:17 IST (+05:30).
+
+- **API:** `/api/read` serves the frozen predictor's probability, base rate, factors and evaluation metrics from completed SENSEX bars. `/api/history` serves daily closes and the saved development and holdout comparisons at 5 bps per side. Both routes returned HTTP 200. A forced fetch failure returned the CSV date (2026-09-01) with `stale=true`; a repeat read reused the cache.
+- **D38:** Built Today's Read and the static model card with Next.js, TypeScript, Tailwind, Lightweight Charts, Framer Motion and plain fetch. The local production dashboard displayed 54.8% for the next session after 2026-12-04 and 1,233 daily closes. Verified the hydrated chart in Edge and the retry state with the API stopped.
+- **UI and handoff:** Aligned both pages to the shared 1100px layout, enlarged labels, formatted index points, and added the weekday estimate, gauge disclaimer and holdout uncertainty wording. The final production build passed. Added two-terminal Windows launch commands to the README.
+- **Open:** Deploy the API to Render with the frozen model and fallback CSV, configure the deployed origin and build the frontend on Vercel against the Render URL. Production verification is pending.
