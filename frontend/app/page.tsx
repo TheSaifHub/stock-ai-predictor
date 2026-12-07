@@ -1,5 +1,6 @@
 import { fetchApi, type History, type Read, type Returns } from "./api-data";
 import { Gauge } from "./gauge";
+import { LiveTrackRecord } from "./live-track-record";
 import { PriceChart } from "./price-chart";
 
 export const dynamic = "force-dynamic";
@@ -42,6 +43,7 @@ export default async function Home() {
     <section className="panel"><div className="sectionhead"><h2>SENSEX closing level</h2><AsOf date={history.data_as_of} stale={history.stale}/></div>
       <p>Five years · Daily close in index points</p><PriceChart series={history.series}/>
     </section>
+    <LiveTrackRecord/>
     <h2 className="group-title">What we found</h2>
     <div className="overview findings"><article className="panel"><h3>Momentum</h3><p>Daily returns showed a statistically detectable momentum signal in development. Trading at the next open lost money after costs.</p></article>
     <article className="panel"><h3>News sentiment</h3><p>Adding headline sentiment produced no measurable improvement across eight walk-forward test blocks.</p></article></div>

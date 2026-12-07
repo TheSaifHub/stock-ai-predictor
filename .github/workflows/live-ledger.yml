@@ -1,0 +1,71 @@
+name: Live SENSEX ledger
+on:
+  schedule:
+    - cron: '0 13 * * 1-5'
+  workflow_dispatch:
+
+permissions: {}
+concurrency:
+  group: live-sensex-ledger
+  cancel-in-progress: false
+
+jobs:
+  record:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13.5'
+          cache: pip
+          cache-dependency-path: api/requirements.txt
+      - run: python -m pip install -r api/requirements.txt
+      - name: Read ledger branch snapshot
+        id: snapshot
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('node:fs');
+            const path = require('node:path').join(process.env.RUNNER_TEMP, 'ledger.csv');
+            const repo = context.repo;
+            const branch = await github.rest.repos.getBranch({...repo, branch: 'ledger'});
+            try {
+              const {data} = await github.rest.repos.getContent({
+                ...repo, path: 'ledger.csv', ref: branch.data.commit.sha
+              });
+              const blob = await github.rest.git.getBlob({...repo, file_sha: data.sha});
+              fs.writeFileSync(path, Buffer.from(blob.data.content, 'base64'));
+              core.setOutput('sha', data.sha);
+            } catch (error) {
+              if (error.status !== 404) throw error;
+            }
+      - name: Append eligible events locally
+        id: append
+        run: python -m src.live_ledger "$RUNNER_TEMP/ledger.csv"
+      - name: Publish changed CSV on ledger
+        if: steps.append.outputs.cutoff != ''
+        uses: actions/github-script@v7
+        env:
+          OLD_SHA: ${{ steps.snapshot.outputs.sha }}
+          CUTOFF: ${{ steps.append.outputs.cutoff }}
+        with:
+          script: |
+            const fs = require('node:fs');
+            const path = require('node:path').join(process.env.RUNNER_TEMP, 'ledger.csv');
+            if (!fs.existsSync(path)) return;
+            const bytes = fs.readFileSync(path);
+            if (Date.now() >= Number(process.env.CUTOFF) * 1000) {
+              core.warning('Issuance cutoff passed before publication; skipping write');
+              return;
+            }
+            await github.rest.repos.createOrUpdateFileContents({
+              ...context.repo, branch: 'ledger', path: 'ledger.csv',
+              message: 'Record live SENSEX ledger events', content: bytes.toString('base64'),
+              ...(process.env.OLD_SHA ? {sha: process.env.OLD_SHA} : {})
+            });

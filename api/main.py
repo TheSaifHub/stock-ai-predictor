@@ -7,6 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
 from api.market import market_data
+from api.ledger import router as ledger_router
 from src.predict import predict
 
 
@@ -55,6 +56,7 @@ class History(MarketDate):
 
 summary = Summary.model_validate_json(Path(__file__).with_name("summary.json").read_bytes())
 app = FastAPI(title="SENSEX Market Read")
+app.include_router(ledger_router)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[

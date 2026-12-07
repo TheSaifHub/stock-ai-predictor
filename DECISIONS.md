@@ -342,3 +342,11 @@ The deployed pipeline agreed with predictions from the original frozen scaler/LR
 
 ### D38. Lean Phase 5 frontend (2026-12-06)
 Use Next.js App Router, TypeScript and Tailwind with native fetch, a loading skeleton and a retry state. Two read-only API calls suffice, so omit shadcn/ui and TanStack Query. Lightweight Charts renders daily closes and Framer Motion animates the probability gauge. Read the backend origin from NEXT_PUBLIC_API_URL. Keep the model card static and fetch each market read from the API, which owns the 30-minute data cache.
+### D39. Prospective SENSEX prediction ledger (2026-12-07, registered before implementation)
+
+At 18:30 IST on weekdays (13:00 UTC), use fresh, completed SENSEX daily OHLC only. Record one prediction per data_as_of, from 18:30 IST on the bar date until strictly before 09:15 IST the next calendar day. This conservative cutoff requires no holiday calendar. Never backfill forecasts. Missing, stale, duplicate or invalid data yields no write. Target means the first observed session after data_as_of. Delayed resolution requires observed history spanning the original bar.
+
+Commit ledger.csv only on the ledger branch. Each immutable prediction records prediction_date (local issuance date), data_as_of, relative target, probability_up, frozen training base_rate, model_version (SHA-256), created_at_utc, close_T, ret_1d and volatility_20d. Append one linked resolution with actual target session, close_T+1, close-to-close fractional return computed from stored close_T, and outcome (positive = up, otherwise down). Use the unchanged D37 deployment artifact with SHA-256 2f9ed90a70ef0d1dc7dafc1affac6cee2e9a12c9b02f10da15b53175e0358ef2.
+
+Use all resolved forecasts in chronological order. Below 60, publish counts only. From 60, publish AUC with a 95% moving-block percentile interval (20 consecutive observations, 2,000 draws, seed 42), Brier skill against the recorded base rates, and model and baseline accuracy at probability >= 0.5. AUC requires both classes; exclude single-class bootstrap draws and report an unavailable interval if none qualify. Preserve the first 250 resolved days as the headline cohort; continue reporting cumulative metrics separately.
+
