@@ -1,0 +1,7 @@
+{
+  "beta": 0.010077729409791214,
+  "rows": 3179,
+  "start": "2008-01-01",
+  "end": "2022-03-29",
+  "penalty": "L2, unit precision; fixed baseline offset"
+}

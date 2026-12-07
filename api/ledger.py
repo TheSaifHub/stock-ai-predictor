@@ -2,6 +2,7 @@
 from threading import Lock
 from time import monotonic
 from urllib.request import urlopen
+from urllib.error import HTTPError
 
 import numpy as np
 from fastapi import APIRouter, HTTPException
@@ -46,7 +47,10 @@ def metrics(samples):
             "baseline_accuracy": float(np.mean((base >= .5) == labels))}
 
 
-def summarize(content):
+def summarize(content, extension=""):
+    if extension:
+        from src.forward_test import combined
+        content, _, _ = combined(content, extension)
     predictions, resolutions, voids = read_events(content)
     samples = []
     for day in sorted(resolutions):
@@ -67,8 +71,18 @@ def ledger():
         if monotonic() < _expires:
             return _cached
         try:
-            with urlopen(URL, timeout=8) as response:
-                result = summarize(response.read().decode("utf-8"))
+            segments = []
+            for url in (URL, URL.replace("ledger.csv","ledger-v2.csv")):
+                try:
+                    with urlopen(url, timeout=8) as response:
+                        segments.append(response.read().decode("utf-8"))
+                except HTTPError as exc:
+                    if exc.code != 404:
+                        raise
+                    segments.append("")
+            if not any(segments):
+                raise ValueError("No published ledger")
+            result = summarize(*segments)
         except (OSError, ValueError, KeyError) as exc:
             raise HTTPException(503, "Live ledger unavailable") from exc
         _cached = result

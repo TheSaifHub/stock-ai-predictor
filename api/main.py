@@ -2,11 +2,13 @@ import os
 from datetime import date
 from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
-from api.market import market_data
+from api.verified import snapshot
+from src.live_prices import feature_window
+from src.live_news import live_news
 from api.ledger import router as ledger_router
 from src.predict import predict
 
@@ -70,19 +72,35 @@ app.add_middleware(
 
 @app.get("/api/read", response_model=Read)
 def read():
-    prices, stale = market_data("3mo")
+    frame, status = snapshot()
+    try:
+        prices = feature_window(frame)
+    except ValueError as exc:
+        raise HTTPException(503, "Waiting for 21 consecutive verified closes") from exc
     result = predict(prices)
     wording = {"raises": "raises", "lowers": "lowers", "unchanged": "does not change"}
     result["top_factors"] = [
         f"{factor['factor']} {wording[factor['effect']]} the estimated chance of an up day."
         for factor in result["top_factors"]
     ]
-    return Read(**result, data_as_of=prices.index[-1].date(), stale=stale,
+    return Read(**result, data_as_of=status["data_as_of"], stale=status["stale"],
                 holdout_auc=summary.holdout_auc, holdout_auc_ci_95=summary.holdout_auc_ci_95)
 
 
 @app.get("/api/history", response_model=History)
 def history():
-    prices, stale = market_data("5y")
-    series = [ClosePoint(date=day.date(), close=close) for day, close in prices.Close.items()]
-    return History(series=series, summary=summary, data_as_of=series[-1].date, stale=stale)
+    prices, status = snapshot()
+    last = date.fromisoformat(status["data_as_of"])
+    cutoff = last.replace(year=last.year - 5, day=min(last.day,28) if last.month==2 else last.day)
+    series = [ClosePoint(date=r.Date, close=r.Close) for r in prices.itertuples() if r.Date >= cutoff.isoformat()]
+    return History(series=series, summary=summary, data_as_of=last, stale=status["stale"])
+
+
+@app.get("/api/live")
+def live():
+    return snapshot()[1]
+
+
+@app.get("/api/news")
+def news():
+    return live_news()

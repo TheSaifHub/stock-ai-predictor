@@ -1,6 +1,7 @@
 import { fetchApi, type History, type Read, type Returns } from "./api-data";
 import { Gauge } from "./gauge";
 import { LiveTrackRecord } from "./live-track-record";
+import { LiveMarket, Headlines } from "./live-market";
 import { PriceChart } from "./price-chart";
 
 export const dynamic = "force-dynamic";
@@ -23,7 +24,7 @@ export default async function Home() {
   try {
     [read, history] = await Promise.all([fetchApi<Read>("/api/read"), fetchApi<History>("/api/history")]);
   } catch {
-    return <><h1>SENSEX Next-Day Read</h1><section className="panel" role="alert"><h2>Market data unavailable</h2><p>The API could not complete this request.</p><a href="/">Try again ↗</a></section></>;
+    return <><h1>SENSEX Next-Day Read</h1><LiveMarket/><section className="panel" role="alert"><h2>Prediction unavailable</h2><p>The API needs 21 consecutive verified closes.</p><a href="/">Try again ↗</a></section><Headlines/><LiveTrackRecord/></>;
   }
   const percent = (n: number) => (n * 100).toFixed(2) + "%";
   const results = history.summary.cagr_at_5bps_per_side;
@@ -43,6 +44,8 @@ export default async function Home() {
     <section className="panel"><div className="sectionhead"><h2>SENSEX closing level</h2><AsOf date={history.data_as_of} stale={history.stale}/></div>
       <p>Five years · Daily close in index points</p><PriceChart series={history.series}/>
     </section>
+    <LiveMarket/>
+    <Headlines/>
     <LiveTrackRecord/>
     <h2 className="group-title">What we found</h2>
     <div className="overview findings"><article className="panel"><h3>Momentum</h3><p>Daily returns showed a statistically detectable momentum signal in development. Trading at the next open lost money after costs.</p></article>

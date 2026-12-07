@@ -14,7 +14,8 @@ class LatestPriceFeatures(TransformerMixin, BaseEstimator):
             dates = pd.to_datetime(frame.Date)
             if not dates.is_monotonic_increasing or not dates.is_unique:
                 raise ValueError("Dates must be strictly increasing")
-        prices = frame[["Open", "High", "Low", "Close"]].tail(21).astype(float)
+        columns = ["Close"] if list(frame.columns) == ["Close"] else ["Open", "High", "Low", "Close"]
+        prices = frame[columns].tail(21).astype(float)
         if not np.isfinite(prices).all().all() or (prices <= 0).any().any():
             raise ValueError("OHLC prices must be finite and positive")
         changes = prices.Close.pct_change().dropna()
