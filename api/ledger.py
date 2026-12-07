@@ -47,7 +47,7 @@ def metrics(samples):
 
 
 def summarize(content):
-    predictions, resolutions = read_events(content)
+    predictions, resolutions, voids = read_events(content)
     samples = []
     for day in sorted(resolutions):
         prediction = predictions[day]
@@ -56,7 +56,8 @@ def summarize(content):
     count = len(samples)
     live = metrics(samples) if count >= 60 else None
     headline = live if count == 250 else metrics(samples[:250]) if count > 250 else None
-    return {"days_tracked": len(predictions), "resolved": count, "metrics": live, "headline": headline}
+    return {"days_tracked": len(predictions), "resolved": count, "voided": len(voids),
+            "metrics": live, "headline": headline}
 
 
 @router.get("/api/ledger")

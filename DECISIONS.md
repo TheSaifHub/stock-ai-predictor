@@ -350,3 +350,11 @@ Commit ledger.csv only on the ledger branch. Each immutable prediction records p
 
 Use all resolved forecasts in chronological order. Below 60, publish counts only. From 60, publish AUC with a 95% moving-block percentile interval (20 consecutive observations, 2,000 draws, seed 42), Brier skill against the recorded base rates, and model and baseline accuracy at probability >= 0.5. AUC requires both classes; exclude single-class bootstrap draws and report an unavailable interval if none qualify. Preserve the first 250 resolved days as the headline cohort; continue reporting cumulative metrics separately.
 
+
+### D40. Morning issuance, stable quotes and append-only voids (2026-12-07, before implementation)
+
+Run at 06:00 IST weekdays (00:30 UTC). Issue only from 06:00 until strictly before 09:15 IST. Use the most recent completed bar, allowing Friday's bar on Monday if no weekend bar appeared. Skip holidays or missed runs when the bar is older than the preceding weekday. Check the actual publication cutoff again in Actions. Two independent Yahoo history requests (bypassing application caches), separated by at least 120 seconds, must return the identical latest bar date and close. Fetch failure or disagreement yields no events. Stability cannot establish official finality.
+
+When the first newer bar appears, read both closes again. Void if the absolute difference between stored and re-fetched anchor closes exceeds 0.05% of the re-fetched close. Otherwise retain D39's return from the stored anchor to the re-fetched successor. Append a void referencing data_as_of and carrying the reason and both values. A void supersedes any resolution and is counted separately, excluded from every metric and both evaluation thresholds. Original records remain immutable.
+
+Append one audited void for 2026-12-07, reason “stale input close”, stored 84199.8515625, verified 84478.13. Apply it idempotently even when no successor exists; a correction alone does not issue a forecast. Yahoo's live feed still returned the stored value at 13:31 UTC. The closing report independently confirms 84478.13 (+0.81%). [Business Standard](https://www.business-standard.com/markets/bse-sensex-share-price-20558.html)

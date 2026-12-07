@@ -16,13 +16,26 @@ def fixture(count):
     for i in range(count):
         day = date(2026, 1, 1) + timedelta(days=i)
         writer.writerow(dict(event="prediction", data_as_of=day, model_version=VERSION,
-                             probability_up=.75 if i % 2 else .25, base_rate=.55))
+                             probability_up=.75 if i % 2 else .25, base_rate=.55, close_T=100))
         writer.writerow(dict(event="resolution", data_as_of=day, target_session=day + timedelta(days=1),
                              outcome="up" if i % 2 else "down"))
     return stream.getvalue()
 
 
 class EvaluationTests(unittest.TestCase):
+    def test_void_excluded_from_thresholds_and_scores(self):
+        from src.live_ledger import void_event
+        for count in (60, 61, 250, 251):
+            stream = io.StringIO()
+            stream.write(fixture(count))
+            anchor = date(2026, 1, 1) + timedelta(days=count-1)
+            csv.DictWriter(stream, FIELDS).writerow(void_event(str(anchor), "", 100, 101))
+            summary = ledger.summarize(stream.getvalue())
+            expected = ledger.summarize(fixture(count-1))
+            self.assertEqual(summary["voided"], 1)
+            for field in ("resolved", "metrics", "headline"):
+                self.assertEqual(summary[field], expected[field])
+
     def test_thresholds_and_metrics(self):
         self.assertIsNone(ledger.summarize(fixture(59))["metrics"])
         result = ledger.summarize(fixture(60))

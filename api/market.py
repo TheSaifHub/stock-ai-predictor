@@ -18,10 +18,10 @@ _cache = {}
 _locks = {period: Lock() for period in ("3mo", "5y")}
 
 
-def market_data(period):
+def market_data(period, *, fresh=False):
     with _locks[period]:
         cached = _cache.get(period)
-        if cached and monotonic() < cached[0]:
+        if not fresh and cached and monotonic() < cached[0]:
             return cached[1]
         now = pd.Timestamp.now(tz="Asia/Kolkata")
         try:

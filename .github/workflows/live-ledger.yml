@@ -1,7 +1,7 @@
 name: Live SENSEX ledger
 on:
   schedule:
-    - cron: '0 13 * * 1-5'
+    - cron: '30 0 * * 1-5'
   workflow_dispatch:
 
 permissions: {}
@@ -49,7 +49,7 @@ jobs:
         id: append
         run: python -m src.live_ledger "$RUNNER_TEMP/ledger.csv"
       - name: Publish changed CSV on ledger
-        if: steps.append.outputs.cutoff != ''
+        if: steps.append.outputs.changed == 'true'
         uses: actions/github-script@v9
         env:
           OLD_SHA: ${{ steps.snapshot.outputs.sha }}
@@ -60,7 +60,7 @@ jobs:
             const path = require('node:path').join(process.env.RUNNER_TEMP, 'ledger.csv');
             if (!fs.existsSync(path)) return;
             const bytes = fs.readFileSync(path);
-            if (Date.now() >= Number(process.env.CUTOFF) * 1000) {
+            if (process.env.CUTOFF && Date.now() >= Number(process.env.CUTOFF) * 1000) {
               core.warning('Issuance cutoff passed before publication; skipping write');
               return;
             }
