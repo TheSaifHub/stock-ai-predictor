@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: sensex-market-read
+    runtime: python
+    plan: free
+    branch: main
+    buildCommand: python -m pip install -r api/requirements.txt
+    startCommand: python -m uvicorn api.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /openapi.json
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.13.5"
+      - key: SENSEX_CORS_ORIGIN
+        sync: false
+      - key: SENSEX_CACHE_SECONDS
+        value: "1800"

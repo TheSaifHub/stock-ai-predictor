@@ -2,22 +2,26 @@ venv/
 __pycache__/
 *.pyc
 .ipynb_checkpoints/
-.env
 node_modules/
-frontend/.next/
+.next/
 frontend/out/
 .DS_Store
 
 # secrets
-.env.*
+.env*
 
-# regenerated news-pipeline state (checkpoint + raw cache + outputs)
-data/.news_backfill_checkpoint.json
-data/news_raw_gdelt_cache.csv
+# caches, checkpoints, and generated news outputs
+.cache/
+cache/
+.pytest_cache/
+*.cache
+data/*checkpoint*
+data/*cache*
 data/news_sentiment*.csv
 
 # model artifacts
 models/*.joblib
+!/models/sensex_model.joblib
 
 # large external datasets (e.g. Times of India headlines, ~266 MB; CC0 but not for the repo)
 data/external/

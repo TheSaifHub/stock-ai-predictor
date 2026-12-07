@@ -57,7 +57,11 @@ summary = Summary.model_validate_json(Path(__file__).with_name("summary.json").r
 app = FastAPI(title="SENSEX Market Read")
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[os.getenv("SENSEX_CORS_ORIGIN", "http://localhost:3000")],
+    allow_origins=[
+        origin.strip().rstrip("/")
+        for origin in os.getenv("SENSEX_CORS_ORIGIN", "http://localhost:3000").split(",")
+        if origin.strip()
+    ],
     allow_methods=["GET"],
 )
 
