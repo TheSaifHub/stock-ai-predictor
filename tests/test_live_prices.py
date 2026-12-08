@@ -1,6 +1,6 @@
 import unittest
 from datetime import date
-from src.live_prices import Quote, verify, report_close, feature_window
+from src.live_prices import Quote, live_close, verify, report_close, feature_window
 import pandas as pd
 
 DAY=date(2026,12,7)
@@ -22,11 +22,27 @@ class PriceTests(unittest.TestCase):
     def test_independence_and_conflict(self):
         def q(name,n,origin=None):
             return Quote(DAY,n,name,origin or name,"https://example.org")
-        self.assertAlmostEqual(verify(DAY,[q("A",100),q("B",100.02)])["Close"],100.01)
-        self.assertIsNone(verify(DAY,[q("A",100,"PTI"),q("B",100,"PTI")]))
-        self.assertIsNone(verify(DAY,[q("BSE",105),q("A",100),q("B",100)]))
-        self.assertEqual(verify(DAY,[q("BSE",100),q("A",100.01)])["Close"],100)
-        self.assertIsNone(verify(DAY,[q("A",100),q("B",100),q("C",110),q("D",110)]))
+        yahoo = q("Yahoo", 100)
+        et = q("ET Markets", 105, "pti")
+        mint = q("Livemint", 105.02)
+        self.assertIsNone(verify(DAY,[yahoo,q("Livemint",100.04)]))
+        override = verify(DAY,[yahoo,et,mint])
+        self.assertAlmostEqual(override["Close"],105.01)
+        self.assertIn("disagrees",override["evidence"])
+        self.assertIsNone(verify(DAY,[yahoo,et,q("Livemint",105,"pti")]))
+        self.assertAlmostEqual(verify(DAY,[et,mint])["Close"],105.01)
+        self.assertIsNone(verify(DAY,[yahoo,et]))
+        self.assertIsNone(verify(DAY,[yahoo]))
+
+    def test_yahoo_provisional_and_any_report_veto(self):
+        yahoo = Quote(DAY,100,"Yahoo","Yahoo","https://example.org/yahoo")
+        def report(price, publisher):
+            return Quote(DAY,price,publisher,publisher,"https://example.org/"+publisher)
+        matching = report(100.05,"Livemint")
+        self.assertEqual(live_close(DAY,[yahoo])["Close"],100)
+        self.assertIn("Livemint",live_close(DAY,[yahoo,matching])["evidence"])
+        self.assertIsNone(live_close(DAY,[yahoo,matching,report(99.949,"ET Markets")]))
+        self.assertIsNone(live_close(DAY,[matching,report(100.05,"ET Markets")]))
 
     def test_gap(self):
         dates=pd.date_range("2026-01-01",periods=22).strftime("%Y-%m-%d")

@@ -36,49 +36,78 @@ class WriterTests(unittest.TestCase):
         path=self.root/"ledger.csv"
         path.write_bytes(old.encode())
         with patch.object(forward,"fetch_reports",return_value=[]),patch.object(forward,"collect",return_value=[]):
-            void,=ledger.run(path)
+            void,=forward.run(self.root,audit_only=True)
             self.assertEqual(void["event"],"void")
             self.assertEqual(void["verified_close"],84478.13)
-            self.assertIn("Business Standard",void["verification_sources"])
-            self.assertEqual(ledger.run(path),[])
+            self.assertIn("BSE",void["verification_sources"])
+            self.assertEqual(forward.run(self.root,audit_only=True),[])
         self.assertEqual(path.read_bytes(),old.encode())
         self.assertEqual(path.read_text().splitlines(),old.splitlines())
 
     def test_changing_bar_writes_nothing(self):
         day=date(2026,12,7)
         def quotes(value):
-            return [Quote(day,value,s,s,"https://example.org") for s in ("A","B")]
-        (self.root/"ledger.csv").write_bytes(self.legacy("2026-12-07",84199.8515625).encode())
-        with patch.object(forward,"fetch_reports",return_value=[]),patch.object(forward,"collect",
-                side_effect=[quotes(100),quotes(101)]) as fetch,patch.object(forward,"sleep") as wait:
-            self.assertEqual(forward.run(self.root),[])
+            return [Quote(day,value,s,s,"https://example.org") for s in ("Yahoo","ET Markets")]
+        base=self.root/"seed.csv"
+        self.frame[self.frame.Date < "2026-12-07"].to_csv(base,index=False)
+        with patch.object(forward,"STORE",base),patch.object(forward,"ROOT",self.root),patch.object(
+                forward,"fetch_reports",return_value=[]),patch.object(forward,"collect",
+                side_effect=[quotes(100),quotes(101)]) as fetch,patch.object(forward,"sleep") as wait,patch.object(
+                forward,"make_events",return_value=[]) as generate:
+            self.assertEqual(forward.run(self.root,replay_session=day),[])
+            generate.assert_not_called()
             self.assertEqual(fetch.call_count,2)
             wait.assert_called_once_with(120)
-        self.assertFalse((self.root/"ledger-v2.csv").exists())
+        self.assertFalse((self.root/"ledger-v3.csv").exists())
 
     def test_missing_sources_writes_no_prediction(self):
         with patch.object(forward,"fetch_reports",return_value=[]),patch.object(forward,"collect",return_value=[]):
-            self.assertEqual(forward.run(self.root),[])
-        self.assertFalse((self.root/"ledger-v2.csv").exists())
+            self.assertEqual(forward.make_events("","",self.frame,[],self.news,self.now),[])
+        self.assertFalse((self.root/"ledger-v3.csv").exists())
 
     def test_first_successor_after_missed_runs_and_stored_denominator(self):
         anchor=self.frame.iloc[-4]
         successor=self.frame.iloc[-3]
         quotes=[]
         for row in (anchor,successor):
-            quotes.extend(Quote(date.fromisoformat(row.Date),row.Close,s,s,"https://example.org") for s in ("A","B"))
+            quotes.extend(Quote(date.fromisoformat(row.Date),row.Close,s,s,"https://example.org") for s in ("Yahoo","ET Markets"))
         price=anchor.Close+.01
-        resolution,=forward.make_events(self.legacy(anchor.Date,price),"",self.frame,quotes,self.news,self.now)
+        confirmation,resolution=forward.make_events(self.legacy(anchor.Date,price),"",self.frame,quotes,self.news,self.now)
+        self.assertEqual(confirmation["event"],"confirmed")
         self.assertEqual(resolution["target_session"],successor.Date)
         self.assertAlmostEqual(resolution["return"],successor.Close/price-1)
 
-    def test_mismatch_voids_on_official_audit(self):
+    def test_mismatch_voids_on_corroborated_audit(self):
         day=date.fromisoformat(self.day)
         p=float(self.frame.iloc[-1].Close)
-        quote=Quote(day,p,"BSE","BSE","https://api.bseindia.com/")
-        void,=forward.make_events(self.legacy(self.day,p*.99),"",self.frame,[quote],self.news,self.now)
+        quotes=[Quote(day,p,s,s,"https://example.org") for s in ("Yahoo","ET Markets")]
+        void,=forward.make_events(self.legacy(self.day,p*.99),"",self.frame,quotes,self.news,self.now)
         self.assertEqual(void["event"],"void")
         self.assertEqual(void["verified_close"],p)
+
+    def test_import_audits_previously_resolved_prediction_once(self):
+        from src.live_prices import merge_verified
+        old = self.legacy("2026-12-08",84539.02)
+        stream = io.StringIO()
+        stream.write(old)
+        csv.DictWriter(stream,ledger.FIELDS).writerow(dict(event="resolution",data_as_of="2026-12-08",
+                        target_session="2026-12-09",outcome="up"))
+        path = self.root/"ledger.csv"
+        path.write_bytes(stream.getvalue().encode())
+        original = path.read_bytes()
+        before = self.frame[self.frame.Date < "2026-12-08"]
+        export = self.root/"bse_sensex_next.csv"
+        export.write_text("Date,Close,Points Change\n8-December-2026,84406.94,-71.19\n")
+        history = merge_verified(before,self.root)
+        void, = forward.make_events(stream.getvalue(),"",history,[],self.news,self.now,audit_only=True)
+        self.assertEqual((void["event"],void["verified_close"]),("void",84406.94))
+        ext = io.StringIO()
+        writer = csv.DictWriter(ext,forward.V3)
+        writer.writeheader()
+        writer.writerow(void)
+        self.assertEqual(forward.make_events(stream.getvalue(),ext.getvalue(),history,[],self.news,self.now,audit_only=True),[])
+        self.assertFalse(forward.combined(stream.getvalue(),ext.getvalue())[2][1])
+        self.assertEqual(path.read_bytes(),original)
 
     def test_missing_anchor_is_pending(self):
         events=forward.make_events(self.legacy("2026-03-01",100),"",self.frame,[],self.news,self.now)

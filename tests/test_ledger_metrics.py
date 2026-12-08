@@ -65,7 +65,7 @@ class EvaluationTests(unittest.TestCase):
                     ledger.ledger()
                 self.assertEqual(error.exception.status_code, 503)
             absent = ledger.HTTPError("ledger-v2.csv",404,"absent",{},None)
-            with patch.object(ledger, "urlopen", side_effect=[io.BytesIO(fixture(0).encode()),absent]) as fetch:
+            with patch.object(ledger, "urlopen", side_effect=[io.BytesIO(fixture(0).encode()),absent,absent]) as fetch:
                 self.assertEqual(ledger.ledger()["resolved"], 0)
                 self.assertEqual(ledger.ledger()["days_tracked"], 0)
-                self.assertEqual(fetch.call_count,2)
+                self.assertEqual(fetch.call_count,3)

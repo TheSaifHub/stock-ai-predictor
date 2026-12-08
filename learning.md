@@ -128,3 +128,33 @@ Served FastAPI with `.\venv\Scripts\python -m uvicorn api.main:app --port 8173` 
 ### Blockers and resolutions
 - npm could not write to its Windows package cache (EPERM). Retried with approved cache access; installation and the production build succeeded.
 - The first headless DOM dump did not confirm the chart. Waited for hydration through Edge DevTools and verified canvas elements alongside the API-backed 54.8% read.
+
+## Session 6 (2026-12-07)
+
+### Concepts and method
+- A fresh response and a final close are different checks. Render returned `stale=false` while Yahoo still reported 84,199.85 for December 7. Even agreement on all 1,397 historical closes tested could not validate the newest bar.
+- D40 moved issuance to 06:00 IST. Two uncached Yahoo fetches at least 120 seconds apart test stability. D41 adds a separate check for agreement between independent, permitted sources, since a single feed can repeat the same error.
+- A prospective ledger preserves what was knowable at issuance. The December 7 void links the bad input to the original prediction and excludes it from scoring while leaving the published record intact.
+
+### Commands used
+Saif performed the deployment push manually. The session handoff records checks of the Render read, the live ledger and the source comparisons. Exact shell commands were unrecorded.
+
+### Blockers and resolutions
+- Google Finance, Upstox, ET, Moneycontrol and Mint corroborated 84,478.13. BSE returned HTTP 403, and the session's terms review ruled out Google Finance and Upstox for automation. D41 records the independent-source agreement and access requirements.
+- The usage limit interrupted D41. Multi-source verification and live news remained in a local, unpushed WIP commit, with scheduled ledger writes disabled pending completion.
+
+## Session 7 (2026-12-08)
+
+### Concepts and method
+- Compared unadjusted Yahoo prices by trading date against BSE's Close. November 8 had no Yahoo observation, so the disagreement rate uses 65 matched sessions: 1/65 (1.54%). On December 8 the official close and CTS VWAP differed enough to change the next return's sign relative to December 7.
+- Measured the news fallback against the last five actual sessions. Published RSS items, a parsable closing level and two independent reports are three different coverage measures. Counted PTI syndications once and retained links for audit.
+- Kept forecast issuance, outcome resolution and official price confirmation separate. Resolution supplies the observed outcome for scoring; confirmation audits the price used to issue the forecast. A void removes a forecast from scoring, including after resolution.
+- Tested the prospective path by withholding the manual import during issuance, then making it available for a separate audit in a temporary directory. Repeating the audit produced no duplicate confirmation.
+
+### Commands used
+- `python -m src.live_prices` rebuilt the verified history. `python -m src.price_audit --export data/external/bse_sensex_sep_dec_2026.csv` produced the daily comparison and coverage tables.
+- Used `src.forward_test.run` with `replay_session` and `audit_only=True` inside temporary directories. Ran `python -m unittest discover -s tests -v`, `python src/wf_splits.py`, `python -m src.predict` and `npm.cmd --prefix frontend run build`.
+
+### Blockers and resolutions
+- The September-to-December history gap initially prevented a 21-close feature window. Imported the BSE export and checked session continuity against its Points Change column.
+- Rolling RSS feeds yielded at most one usable report on each sampled day. Used a disagreement veto at issuance and a later official audit. Business Standard's feed returned an HTTP error and GDELT timed out during replay; the remaining feeds supplied the ET reports.

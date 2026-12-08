@@ -38,7 +38,7 @@ jobs:
             const {data:branch} = await github.rest.repos.getBranch({...context.repo, branch:'ledger'});
             const head = branch.commit.sha;
             const {data:commit} = await github.rest.git.getCommit({...context.repo, commit_sha:head});
-            const names = ['ledger.csv','ledger-v2.csv','data/verified_closes.csv','news-test-250.json'];
+            const names = ['ledger.csv','ledger-v2.csv','ledger-v3.csv','data/verified_closes.csv','news-test-250.json'];
             const original = {};
             for (const name of names) {
               try {
@@ -54,9 +54,10 @@ jobs:
       - name: Verify prices and append prospective events
         id: append
         env:
-          SENSEX_SOURCE_GRANTS: ${{ vars.SENSEX_SOURCE_GRANTS }}
           TAVILY_API_KEY: ${{ secrets.TAVILY_API_KEY }}
-        run: python -m src.forward_test "$RUNNER_TEMP/forward"
+        run: |
+          python -m src.forward_test "$RUNNER_TEMP/forward" --audit-only
+          python -m src.forward_test "$RUNNER_TEMP/forward"
       - name: Publish verified prices and events atomically
         uses: actions/github-script@v9
         env:
@@ -71,7 +72,7 @@ jobs:
             const crypto = require('node:crypto');
             const original = JSON.parse(process.env.ORIGINAL);
             const changes = [];
-            for (const name of ['data/verified_closes.csv','ledger-v2.csv','news-test-250.json']) {
+            for (const name of ['data/verified_closes.csv','ledger-v3.csv','news-test-250.json']) {
               const local = path.join(process.env.RUNNER_TEMP,'forward',name);
               if (!fs.existsSync(local)) continue;
               const bytes = fs.readFileSync(local);

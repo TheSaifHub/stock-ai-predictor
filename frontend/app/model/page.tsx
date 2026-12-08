@@ -9,6 +9,7 @@ export default function ModelCard() {
     <section className="panel"><h2>Limitations</h2><ul>
       <li>The target covers the SENSEX index as a whole. Individual companies can move differently.</li>
       <li>The target includes the overnight gap. A signal calculated after the close can first trade at the next open, after that gap has occurred.</li>
+      <li>The holdout ended before the December 7, 2026 closing-auction revisions. Under those rules, the continuous-session VWAP and official closing index can differ. Using VWAP changes both daily returns and volatility. <a href="https://www.sebi.gov.in/legal/circulars/oct-2026/review-of-certain-aspects-of-the-closing-auction-session-market-timings-and-settlement-methodology-for-derivatives-contracts_105293.html">Closing-auction details</a></li>
       <li>The wide holdout interval includes chance-level ranking (AUC 0.50).</li>
       <li>Historical headline sentiment failed its development comparison and was excluded from the frozen model.</li>
     </ul></section></>;

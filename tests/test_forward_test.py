@@ -14,7 +14,7 @@ from src.shadow_news import evaluate
 
 def serialize(rows):
     f=io.StringIO()
-    writer=csv.DictWriter(f,forward.V2)
+    writer=csv.DictWriter(f,forward.V3)
     writer.writeheader()
     writer.writerows(rows)
     return f.getvalue()
@@ -29,7 +29,7 @@ class ForwardTests(unittest.TestCase):
         self.now=datetime(2026,12,8,6,5,tzinfo=forward.IST)
         self.news=dict(count=1,sources=["RBI"],sentiment_mean=.25)
         self.quotes=[prices.Quote(d.date(),100+i,s,s,"https://"+s+".example",str((d-timedelta(days=1)).date()))
-                     for i,d in enumerate(self.dates) for s in ("A","B")]
+                     for i,d in enumerate(self.dates) for s in ("Yahoo","ET Markets")]
 
     def test_no_bse_prediction_resolution_and_duplicate(self):
         hist=self.history.iloc[:-1]
@@ -46,24 +46,62 @@ class ForwardTests(unittest.TestCase):
         self.assertEqual(rows[0]["close_T+1"],122)
         self.assertEqual(forward.make_events("",serialize([p,*rows]),self.history,self.quotes,self.news,self.now),[])
 
+    def test_status_lifecycle_and_metrics_across_audits(self):
+        from api.ledger import summarize
+        pending, = forward.make_events("","",self.history,self.quotes,self.news,self.now)
+        self.assertEqual(pending["verification_status"],"provisional")
+        original = serialize([pending])
+        self.assertEqual(summarize("", "", original)["provisional"],1)
+        official = self.history.copy()
+        official.loc[official.index[-1],["sources","evidence"]] = [prices.OFFICIAL,'[{"source":"BSE","file":"new.csv"}]']
+        confirmed, = forward.make_events("","",official,[],self.news,self.now,current=original,audit_only=True)
+        self.assertEqual(confirmed["event"],"confirmed")
+        events = serialize([pending,confirmed])
+        result = summarize("","",events)
+        self.assertEqual((result["confirmed"],result["provisional"],result["voided"]),(1,0,0))
+        self.assertEqual(forward.make_events("","",official,[],self.news,self.now,current=events,audit_only=True),[])
+        # A subsequently corrected official close can supersede an earlier confirmation.
+        official.loc[official.index[-1],"Close"] = 130
+        void, = forward.make_events("","",official,[],self.news,self.now,current=events,audit_only=True)
+        result = summarize("","",serialize([pending,confirmed,void]))
+        self.assertEqual((result["confirmed"],result["provisional"],result["voided"]),(0,0,1))
+
+    def test_existing_official_download_cannot_confirm_its_own_forecast(self):
+        official = self.history.copy()
+        official.loc[official.index[-1],["sources","evidence"]] = [prices.OFFICIAL,'[{"source":"BSE","file":"old.csv"}]']
+        pending, = forward.make_events("","",official,self.quotes,self.news,self.now)
+        self.assertEqual(forward.make_events("","",official,[],self.news,self.now,
+                         current=serialize([pending]),audit_only=True),[])
+
     def test_cutoff_and_missing_sources(self):
         for now in [self.now.replace(hour=5),self.now.replace(hour=9,minute=15)]:
             self.assertEqual(forward.make_events("","",self.history,self.quotes,self.news,now),[])
         self.assertEqual(forward.make_events("","",self.history,[],self.news,self.now),[])
 
     def test_actual_collect_fallback_and_restricted_source(self):
+        day = self.now.date()
+        domains = ["www.moneycontrol.com","www.livemint.com","upstox.com","www.rbi.org.in"]
+        rows = [dict(url="https://"+d+"/article", source=d, feed_host=d, published=self.now.replace(hour=17),
+                     text="BSE Sensex closed at 84,478.13.", credit="PTI") for d in domains]
+        yahoo = prices.Quote(day,84199.85,"Yahoo","Yahoo",prices.YAHOO)
+        with patch.object(prices,"yahoo_quotes",return_value=[yahoo]):
+            quotes = prices.collect(day,day,rows)
+            self.assertEqual(len(quotes),3)
+            self.assertIsNone(prices.verify(day,quotes))
+            rows[1]["credit"] = "Mint staff"
+            self.assertEqual(prices.verify(day,prices.collect(day,day,rows))["Close"],84478.13)
+
+    def test_rss_linked_wire_byline(self):
+        domain = "economictimes.indiatimes.com"
+        row = dict(feed_host=domain, source=domain, url="https://"+domain+"/close",
+                   published=self.now.replace(hour=17), text="Market close: Sensex rises.")
         from unittest.mock import Mock
-        permission=lambda origin: dict(origin=origin,permission_url="https://example.org/license",
-                                       price_reports=True)
-        domain1="news-a.example"
-        domain2="news-b.example"
-        rows=[dict(url="https://"+d+"/article",source=d,published=self.now.replace(hour=17),
-                text="BSE Sensex closed at 84,478.13.") for d in [domain1,domain2,"upstox.com"]]
-        with patch.object(prices,"grants",return_value={domain1:permission("wire A"),domain2:permission("wire B")}):
-            quotes=prices.collect(self.now.date(),self.now.date(),rows)
-        result=prices.verify(self.now.date(),quotes)
-        self.assertEqual(result["Close"],84478.13)
-        self.assertEqual(len(quotes),2)
+        page = Mock(status_code=200, content=b'<div data-name="art-details">PTI</div>'
+                    b'<article>Sensex closed at 84,478.13.</article>')
+        with patch.object(live_news.requests,"get",return_value=page), patch.object(prices,"yahoo_quotes",return_value=[]):
+            reports = live_news.closing_reports([row],self.now.date(),self.now.date())
+            quote, = prices.collect(self.now.date(),self.now.date(),reports)
+        self.assertEqual((quote.source,quote.origin,quote.close),("ET Markets","pti",84478.13))
 
     def test_filters_news(self):
         def item(t,d=0):

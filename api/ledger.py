@@ -47,11 +47,13 @@ def metrics(samples):
             "baseline_accuracy": float(np.mean((base >= .5) == labels))}
 
 
-def summarize(content, extension=""):
-    if extension:
+def summarize(content, extension="", current=""):
+    rows = []
+    if extension or current:
         from src.forward_test import combined
-        content, _, _ = combined(content, extension)
+        content, rows, _ = combined(content, extension, current)
     predictions, resolutions, voids = read_events(content)
+    confirmed = {r["data_as_of"] for r in rows if r["event"]=="confirmed"} - voids.keys()
     samples = []
     for day in sorted(resolutions):
         prediction = predictions[day]
@@ -61,6 +63,7 @@ def summarize(content, extension=""):
     live = metrics(samples) if count >= 60 else None
     headline = live if count == 250 else metrics(samples[:250]) if count > 250 else None
     return {"days_tracked": len(predictions), "resolved": count, "voided": len(voids),
+            "provisional":len(predictions)-len(voids)-len(confirmed), "confirmed":len(confirmed),
             "metrics": live, "headline": headline}
 
 
@@ -72,7 +75,7 @@ def ledger():
             return _cached
         try:
             segments = []
-            for url in (URL, URL.replace("ledger.csv","ledger-v2.csv")):
+            for url in (URL, URL.replace("ledger.csv","ledger-v2.csv"), URL.replace("ledger.csv","ledger-v3.csv")):
                 try:
                     with urlopen(url, timeout=8) as response:
                         segments.append(response.read().decode("utf-8"))

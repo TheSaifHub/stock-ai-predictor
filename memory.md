@@ -119,3 +119,25 @@ No git commits were made this session (none were requested).
 - **D38:** Built Today's Read and the static model card with Next.js, TypeScript, Tailwind, Lightweight Charts, Framer Motion and plain fetch. The local production dashboard displayed 54.8% for the next session after 2026-12-04 and 1,233 daily closes. Verified the hydrated chart in Edge and the retry state with the API stopped.
 - **UI and handoff:** Aligned both pages to the shared 1100px layout, enlarged labels, formatted index points, and added the weekday estimate, gauge disclaimer and holdout uncertainty wording. The final production build passed. Added two-terminal Windows launch commands to the README.
 - **Open:** Deploy the API to Render with the frozen model and fallback CSV, configure the deployed origin and build the frontend on Vercel against the Render URL. Production verification is pending.
+
+## Session 6 ? 2026-12-07
+
+**Start and end:** 2026-12-07, full-day session. Exact times were unrecorded. Reconstructed from Saif's handoff after the usage limit interrupted the session.
+
+- **Deployment:** Saif pushed manually. The Render API served a live read with `stale=false`, and the Vercel frontend went live. [Render API](https://sensex-market-read.onrender.com) ? [Vercel frontend](https://ai-sensex-predictor.vercel.app)
+- **D39:** GitHub Actions recorded the first prediction using the December 7 bar in append-only `ledger.csv` on the `ledger` branch. The dashboard's Live track record panel reads the ledger through `/api/ledger`.
+- **D40:** Yahoo's ^BSESN close was 84,199.85 versus the official 84,478.13. A linked void was appended for December 7. Issuance moved to 06:00 IST with two fetches at least 120 seconds apart and a rule for voiding forecasts when the anchor close is revised beyond tolerance.
+- **Source checks:** Yahoo matched 1,397/1,397 historical closes in the comparison but still showed the wrong December 7 close at session end. Google Finance, Upstox, ET, Moneycontrol and Mint matched 84,478.13. BSE returned HTTP 403. The session's terms review ruled out automated use of Google Finance and Upstox.
+- **Handoff:** D41 multi-source close verification and live news were started and saved in a local WIP commit. That commit was unpushed. The ledger workflow was disabled pending completion of D41.
+
+## Session 7 - 2026-12-08
+
+**Start:** 2026-12-08, exact time unrecorded. The Session 6 log repair was complete by 20:19 IST. **End:** 2026-12-08 21:52:32 IST.
+
+- Reconstructed Session 6 from Saif's handoff and confirmed D39-D41. Resumed D41 locally. Removed the price-source grants and RBI/PIB price lookups. Connected publisher RSS evidence, source attribution and live news context.
+- Built `data/verified_closes.csv` from 6,631 clean closes through September 1 and 66 official BSE closes through December 8. Documented closing-auction limitations in the model card. Yahoo covered 65 of those 66 sessions. Only December 8 exceeded 0.05% (+132.08 points). The Yahoo quote matched Saif's separately observed CTS VWAP; the export itself has no VWAP column.
+- The two-report rule verified 0/3 sessions with RSS items (0/5 sampled trading sessions). Appended successive revisions to D41. The final rule uses a stable Yahoo close provisionally, records agreeing closing reports, and skips issuance if any dated report disagrees by more than 0.05%.
+- New forecast and audit events append to `ledger-v3.csv`. A newer official BSE export confirms or voids the original anchor. The panel counts provisional, confirmed and void forecasts; metrics use resolved provisional and confirmed forecasts.
+- Final temporary replay: December 7 issued at 84,478.13 with ET Markets corroboration and later confirmed against BSE. December 8 skipped issuance (Yahoo 84,539.02, ET Markets 84,407). The December 7 replay used a corrected Yahoo quote; the original published December 7 prediction remains void.
+- Final verification: 26 unit tests passed, frontend production build passed, 14 split checks passed and all 248 saved probabilities replayed exactly.
+- **Handoff:** D41 is tested locally. Publication, production verification and re-enabling the previously disabled ledger workflow remain pending. No Git commands or real ledger writes this session.

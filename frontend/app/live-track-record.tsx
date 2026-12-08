@@ -7,7 +7,7 @@ type Metrics = {
   accuracy: number;
   baseline_accuracy: number;
 };
-type Ledger = { days_tracked: number; resolved: number; voided: number; metrics: Metrics | null; headline: Metrics | null };
+type Ledger = { days_tracked: number; resolved: number; voided: number; provisional: number; confirmed: number; metrics: Metrics | null; headline: Metrics | null };
 
 function Scores({ values }: { values: Metrics }) {
   const percent = (n: number) => (100 * n).toFixed(1) + "%";
@@ -23,7 +23,8 @@ export async function LiveTrackRecord() {
     return <section className="panel"><h2>Live track record</h2><p>Ledger unavailable.</p></section>;
   }
   return <section className="panel"><h2>Live track record</h2>
-    <p>{data.days_tracked} predictions tracked · {data.resolved} resolved · {data.voided} void</p>
+    <p>{data.days_tracked} predictions tracked · {data.provisional} provisional · {data.confirmed} confirmed · {data.resolved} resolved · {data.voided} void</p>
+    <p>Metrics include resolved provisional and BSE-confirmed predictions. Voided predictions are excluded.</p>
     {data.headline && <><h3>Headline · First 250 resolved sessions</h3><Scores values={data.headline}/></>}
     {data.metrics ? <>{data.resolved !== 250 && <><h3>All resolved sessions</h3><Scores values={data.metrics}/></>}</>
       : <p>Collecting data, {data.resolved}/60 days.</p>}

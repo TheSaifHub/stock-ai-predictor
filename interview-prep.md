@@ -121,3 +121,31 @@ A: The 54.8% live read was close to the 53.7% training up-rate. Holdout AUC was 
 
 **Q: When do you set NEXT_PUBLIC_API_URL for deployment?**
 A: Set it to the API origin before `npm.cmd run build`. Next.js inlines direct public-variable references in browser bundles at build time, so a changed public URL requires rebuilding those bundles. This dashboard fetches from the server-rendered page. The local instructions keep the same variable set for both build and start.
+
+## Session 6
+
+**Q: How can someone tell that a live forecast was made before its outcome was known?**
+A: D39 records the probability, model version, input close and issuance timestamp on the ledger branch before the target session opens. The outcome is appended later. The Live track record panel reads those records through /api/ledger.
+
+**Q: Why void the December 7 forecast instead of recomputing it with the official close?**
+A: The published forecast used 84,199.85. Recomputing with 84,478.13 would evaluate a different forecast. Appending a linked void preserves the original inputs for audit and excludes that observation from the accuracy and probability metrics.
+
+**Q: What did the 1,397 historical matches and D40's two-fetch check tell you about Yahoo?**
+A: The historical comparison established agreement over the tested overlap. The two-fetch check tests whether the newest quote changes between requests. Yahoo kept returning the same wrong December 7 close, which is why D41 calls for independent corroboration before issuing a forecast.
+
+**Q: How would you evaluate live news without leaking future headlines into the track record?**
+A: D41 specifies recording the frozen baseline and a separate news-adjusted probability before the target session opens, then comparing them on the same first 250 resolved, non-void pairs. This was a registered plan at session end. The implementation was unfinished and the ledger workflow was disabled.
+
+## Session 7
+
+**Q: What did the December 8 mismatch establish about the price input?**
+A: Yahoo returned 84,539.02 and BSE closed at 84,406.94. Against December 7's 84,478.13, those values imply opposite return directions. Yahoo matched the CTS VWAP Saif observed separately. The CSV established the official close but did not contain a VWAP series for a broader test.
+
+**Q: What evidence led you to loosen the two-report requirement?**
+A: Three of the last five trading sessions had publisher RSS items. None yielded two independent closing reports. We kept a dated conflicting report as a veto and accepted a stable Yahoo close provisionally when no report conflicted. This was a rolling snapshot, so we cannot infer a long-run coverage rate from it.
+
+**Q: Can an unconfirmed prediction contribute to accuracy or calibration metrics?**
+A: Once its target has resolved, a provisional prediction contributes to the live metrics alongside confirmed predictions. A later BSE audit appends a confirmation within tolerance or a void if the anchor differs by more than 0.05% of the official close. A void removes it from the scored cohort. Confirmation alone tells us nothing about whether the model predicted the direction correctly.
+
+**Q: Why did the December 7 replay confirm a forecast when the real ledger shows a void?**
+A: The replay saw Yahoo's corrected 84,478.13, corroborated by ET Markets. The original run saw 84,199.85. Historical feeds can be revised. Only the original append-only prediction records what the live model actually knew, so the replay is a software check and cannot replace the published result.
