@@ -15,6 +15,7 @@ from typing_extensions import Annotated
 
 from api.chat_tools import MODEL_CARD, TOOLS, source_url
 from src import tavily_search
+from src.provider_errors import log_failure
 
 router = APIRouter()
 Question = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]
@@ -95,15 +96,24 @@ URL = re.compile(r"(?:[a-z][a-z0-9+.-]*://|www\.|//)\S+|(?:[\w-]+\.)+[a-z]{2,}(?
 def completion(messages, remaining):
     token = os.getenv("GROQ_API_KEY")
     if not token:
+        log_failure("Groq", ValueError(), detail="GROQ_API_KEY missing from process environment")
         raise HTTPException(503, "Market assistant unavailable.")
-    payload = dict(model=os.getenv("GROQ_MODEL", "llama-3.3-70b-versatile"), messages=messages,
+    payload = dict(model=os.getenv("GROQ_MODEL") or "openai/gpt-oss-20b", messages=messages,
                    temperature=0, max_completion_tokens=500, tools=SCHEMAS,
                    tool_choice="auto" if remaining else "none")
-    response = requests.post("https://api.groq.com/openai/v1/chat/completions",
-                             headers={"Authorization": "Bearer " + token}, json=payload,
-                             allow_redirects=False, timeout=20)
-    response.raise_for_status()
-    return response.json()["choices"][0]["message"]
+    response = None
+    try:
+        response = requests.post("https://api.groq.com/openai/v1/chat/completions",
+                                 headers={"Authorization": "Bearer " + token}, json=payload,
+                                 allow_redirects=False, timeout=20)
+        response.raise_for_status()
+        message = response.json()["choices"][0]["message"]
+        if not isinstance(message, dict):
+            raise ValueError("Missing completion message")
+        return message
+    except (requests.RequestException, ValueError, KeyError, IndexError, TypeError) as exc:
+        log_failure("Groq", exc, response)
+        raise HTTPException(503, "Market assistant unavailable. Please try again later.") from None
 
 
 def call_tool(call):

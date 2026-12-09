@@ -5,6 +5,7 @@ from threading import Lock
 from time import monotonic
 
 import requests
+from src.provider_errors import log_failure
 
 _lock = Lock()
 _day = None
@@ -32,15 +33,21 @@ def search(query, *, topic="general", days=None):
             return _cache[cache_key][1]
         token = os.getenv("TAVILY_API_KEY")
         if not token or _used >= 30:
+            log_failure("Tavily", ValueError(), detail="Daily search cap reached" if token else "TAVILY_API_KEY missing from process environment")
             raise ValueError("Web search unavailable")
         _used += 1  # Failed outbound requests also consume the budget.
         payload = dict(query=query, topic=topic, max_results=5, search_depth="basic")
         if days:
             payload["days"] = days
-        response = requests.post("https://api.tavily.com/search", json=payload,
-                                 headers={"Authorization": "Bearer " + token}, timeout=6,
-                                 allow_redirects=False)
-        response.raise_for_status()
-        results = response.json()["results"][:5]
+        response = None
+        try:
+            response = requests.post("https://api.tavily.com/search", json=payload,
+                                     headers={"Authorization": "Bearer " + token}, timeout=6,
+                                     allow_redirects=False)
+            response.raise_for_status()
+            results = response.json()["results"][:5]
+        except (requests.RequestException, KeyError, ValueError, TypeError) as exc:
+            log_failure("Tavily", exc, response)
+            raise
         _cache[cache_key] = (monotonic() + 900, results)
         return results

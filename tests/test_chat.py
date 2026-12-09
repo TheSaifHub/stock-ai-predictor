@@ -1,5 +1,6 @@
 import unittest
 import os
+import json
 from unittest.mock import Mock, patch
 
 from fastapi import HTTPException
@@ -90,3 +91,37 @@ class ChatTests(unittest.TestCase):
             chat.chat(self.body, self.request)
         self.assertEqual(raised.exception.status_code, 503)
         self.assertNotIn("private", raised.exception.detail)
+
+    def test_provider_errors_log_status_and_redact_both_keys(self):
+        search = chat.tavily_search
+        with patch.dict(os.environ, GROQ_API_KEY="test-secret-a", TAVILY_API_KEY="test-secret-b"), patch.object(
+                search, "_cache", {}), patch.object(search, "_used", 0):
+            for provider, status, body in [
+                ("Groq", 403, {"error": {"message": "Access denied test-secret-a"}}),
+                ("Tavily", 429, {"detail": {"error": "Quota reached test-secret-b"}}),
+            ]:
+                response = chat.requests.Response()
+                response.status_code = status
+                response._content = json.dumps(body).encode()
+                with patch.object(chat.requests, "post", return_value=response), self.assertLogs(
+                        "src.provider_errors", level="WARNING") as logs:
+                    if provider == "Groq":
+                        with self.assertRaises(HTTPException) as raised:
+                            chat.completion([], 3)
+                        self.assertEqual(raised.exception.status_code, 503)
+                    else:
+                        with self.assertRaises(chat.requests.HTTPError):
+                            search.search("SENSEX")
+                line, = logs.output
+                self.assertIn(f"{provider} failure type=HTTPError status={status}", line)
+                self.assertIn("Access denied" if provider == "Groq" else "Quota reached", line)
+                self.assertIn("[redacted]", line)
+                self.assertNotIn("test-secret", line)
+
+    def test_transport_error_logs_type_without_exception_text(self):
+        with patch.dict(os.environ, GROQ_API_KEY="test-secret"), patch.object(
+                chat.requests, "post", side_effect=chat.requests.Timeout("sensitive request")), self.assertLogs(
+                "src.provider_errors", level="WARNING") as logs, self.assertRaises(HTTPException):
+            chat.completion([], 3)
+        self.assertIn("type=Timeout status=none", logs.output[0])
+        self.assertNotIn("sensitive request", logs.output[0])
