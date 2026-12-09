@@ -388,3 +388,7 @@ The December 8 rolling RSS snapshot covered three of the last five official sess
 Append new predictions with `verification_status=provisional` to `ledger-v3.csv`, preserving both older CSV segments. On import of a newer official BSE export covering the anchor date, append one linked `confirmed` event within tolerance, or a `void` above 0.05% of the official close. Identify the export by filename and content digest so a file already present at issuance cannot subsequently confirm that forecast. A later official correction can void a confirmation. The periodic workflow runs the offline audit separately from live issuance, including on veto days. Repeated audits do not duplicate status events.
 
 The Live track record panel counts provisional, confirmed and void forecasts separately. Metrics use all resolved provisional and confirmed predictions and exclude voids. Legacy predictions without audit evidence count as provisional until an official audit or void.
+
+### D41 amendment (2026-12-09)
+
+Forecast issuance uses the BSE official row for the anchor session in the merged verified-close store, including its price and evidence. This keeps the model inputs and ledger anchor consistent when a vendor reports a different close. Stable Yahoo readings and the closing-report veto apply when the official anchor is unavailable. The existing later-export confirmation and revision audit still applies. Place official BSE exports in `data/official/bse_sensex*.csv` so the Actions checkout can supply them to the audit.

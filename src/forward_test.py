@@ -113,7 +113,7 @@ def make_events(legacy, extension, history, quotes, news, now, *, audit_only=Fal
         return events
     day=date.fromisoformat(latest.Date)
     opening=next_open_cutoff(day)
-    evidence=live_close(day,quotes)
+    evidence = latest.to_dict() if latest.sources == OFFICIAL else live_close(day,quotes)
     if (latest.Date in predictions or not opening.replace(hour=6,minute=0)<=local<opening or not evidence):
         return events
     try:
@@ -130,7 +130,7 @@ def make_events(legacy, extension, history, quotes, news, now, *, audit_only=Fal
         model_version=VERSION,base_rate=result["training_base_rate"],probability_up=result["probability_up"],
         verification_status="provisional", official_evidence_at_issue=latest.evidence if latest.sources==OFFICIAL else "",
         close_T=evidence["Close"],verified_close=evidence["Close"],verification_sources=evidence["evidence"],
-        price_sources_agree=len({q["origin"] for q in json.loads(evidence["evidence"]) if not q.get("flag")}),
+        price_sources_agree=len({q.get("origin") or q["source"] for q in json.loads(evidence["evidence"]) if not q.get("flag")}),
         news_sentiment_mean=news["sentiment_mean"],news_count=news["count"],news_sources=json.dumps(news["sources"]),
         shadow_probability_up=shadow(result["probability_up"],news["sentiment_mean"]),**features.to_dict()))
     return events
@@ -150,16 +150,17 @@ def run(directory, *, replay_session=None, audit_only=False):
         today = replay_session
     base = pd.read_csv(STORE, keep_default_na=False)
     published = pd.read_csv(store, keep_default_na=False) if store.exists() else None
-    frame = merge_verified(base, ROOT/"data/external", published)
+    frame = merge_verified(base, ROOT/"data/official", published)
     frame = frame[frame.Date <= today.isoformat()].copy()
     # Include the last completed session across weekends and exchange holidays.
     start = today - timedelta(days=7)
     reports = [] if audit_only else fetch_reports()
     stable = []
-    if not audit_only:
+    last_official = frame.loc[frame.sources == OFFICIAL, "Date"].max() if (frame.sources == OFFICIAL).any() else ""
+    if not audit_only and last_official != today.isoformat():
         first = collect(start,today,closing_reports(reports,start,today))
         latest = max((q.day for q in first if q.source=="Yahoo"),default=None)
-        if latest is not None:
+        if latest is not None and latest.isoformat() > last_official:
             if not live_close(latest,first):
                 logging.info("Report veto for %s", latest)
                 return []

@@ -65,6 +65,19 @@ class WriterTests(unittest.TestCase):
             self.assertEqual(forward.make_events("","",self.frame,[],self.news,self.now),[])
         self.assertFalse((self.root/"ledger-v3.csv").exists())
 
+    def test_december_official_anchor_replays(self):
+        with patch.object(forward, "fetch_reports", return_value=[]), patch.object(forward, "collect") as collect:
+            for day, close in [(date(2026,12,7), 84478.13), (date(2026,12,8), 84406.94)]:
+                events = forward.run(self.root, replay_session=day)
+                prediction, = [row for row in events if row["event"] == "prediction"]
+                self.assertEqual((prediction["data_as_of"], prediction["close_T"]), (day.isoformat(), close))
+                self.assertIn("BSE", prediction["verification_sources"])
+                path = self.root / "ledger-v3.csv"
+                before = path.read_bytes()
+                self.assertEqual(forward.run(self.root, replay_session=day), [])
+                self.assertEqual(path.read_bytes(), before)
+            collect.assert_not_called()
+
     def test_first_successor_after_missed_runs_and_stored_denominator(self):
         anchor=self.frame.iloc[-4]
         successor=self.frame.iloc[-3]

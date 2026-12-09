@@ -224,7 +224,7 @@ def seed(path=STORE):
     frame["sources"] = HISTORICAL
     frame["evidence"] = "[]"
     existing = pd.read_csv(path,keep_default_na=False) if path.exists() else None
-    rebuilt = merge_verified(frame, ROOT/"data/external", existing)
+    rebuilt = merge_verified(frame, ROOT/"data/official", existing)
     rebuilt.to_csv(path,index=False)
 
 
