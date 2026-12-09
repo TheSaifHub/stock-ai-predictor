@@ -10,6 +10,7 @@ from api.verified import snapshot
 from src.live_prices import feature_window
 from src.live_news import live_news
 from api.ledger import router as ledger_router
+from api.chat import router as chat_router
 from src.predict import predict
 
 
@@ -59,6 +60,7 @@ class History(MarketDate):
 summary = Summary.model_validate_json(Path(__file__).with_name("summary.json").read_bytes())
 app = FastAPI(title="SENSEX Market Read")
 app.include_router(ledger_router)
+app.include_router(chat_router)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
@@ -66,7 +68,8 @@ app.add_middleware(
         for origin in os.getenv("SENSEX_CORS_ORIGIN", "http://localhost:3000").split(",")
         if origin.strip()
     ],
-    allow_methods=["GET"],
+    allow_methods=["GET", "POST"],
+    expose_headers=["Retry-After"],
 )
 
 

@@ -16,6 +16,7 @@ import requests
 from bs4 import BeautifulSoup
 
 from src.live_prices import PUBLISHERS
+from src import tavily_search
 from src.news_sentiment import get_sentiment
 from src.toi_filter import KEYWORDS, REPORT
 
@@ -130,14 +131,10 @@ def search(kind, publishers):
         r=requests.get("https://api.gdeltproject.org/api/v2/doc/doc",params={
             "query":"(Sensex OR Nifty OR RBI OR rupee OR \"Union Budget\") sourcelang:english",
             "format":"json","mode":"ArtList","timespan":"1d","maxrecords":20},timeout=5)
+        r.raise_for_status()
+        entries=r.json().get("articles",[])
     else:
-        key=os.environ.get("TAVILY_API_KEY")
-        if not key:
-            return []
-        r=requests.post("https://api.tavily.com/search",headers={"Authorization":"Bearer "+key},
-                        json={"query":"India Sensex Nifty RBI budget rupee","topic":"news","days":1,"max_results":5},timeout=6)
-    r.raise_for_status()
-    entries=r.json().get("articles" if kind=="GDELT" else "results",[])
+        entries=tavily_search.search("India Sensex Nifty RBI budget rupee",topic="news",days=1)
     rows=[]
     for entry in entries[:8]:
         found=article(entry["url"],entry["title"],publishers)

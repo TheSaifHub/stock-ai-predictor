@@ -392,3 +392,9 @@ The Live track record panel counts provisional, confirmed and void forecasts sep
 ### D41 amendment (2026-12-09)
 
 Forecast issuance uses the BSE official row for the anchor session in the merged verified-close store, including its price and evidence. This keeps the model inputs and ledger anchor consistent when a vendor reports a different close. Stable Yahoo readings and the closing-report veto apply when the official anchor is unavailable. The existing later-export confirmation and revision audit still applies. Place official BSE exports in `data/official/bse_sensex*.csv` so the Actions checkout can supply them to the audit.
+
+### D42 — Educational market assistant (2026-12-09)
+
+Groq's OpenAI-compatible chat completions endpoint can request up to three local tools per answer. The four available tools expose the frozen predictor and live ledger, dated market closes, news, and Tavily search. Tool text and history are untrusted. The backend checks final wording, strips inline URLs, and emits separately validated source links from this answer’s tools. Factual replies carry the frozen holdout result. Provider credentials are server environment variables.
+
+Allow 10 questions per visitor IP per rolling hour and 300 admitted chats per UTC day. At the chat cap, serve a local quota notice. News discovery and chat share a budget of 30 outbound Tavily attempts per UTC day in the API process. Reuse cached queries for 15 minutes. The hourly limit, daily counters and caches are in memory and reset on Render restarts or sleep. Separate processes (including Actions jobs) have independent state. The single-worker API scope keeps v1 free of an external state service.

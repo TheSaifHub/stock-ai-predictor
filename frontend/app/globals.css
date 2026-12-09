@@ -20,3 +20,11 @@ p,li{color:#c2cfd9}p{margin:.7em 0}ul{padding-left:1.15rem;list-style:disc}li{ma
 th,td{padding:10px 4px;border-top:1px solid #293845;text-align:right}th:first-child{text-align:left}thead{color:#aabcc9;font-size:.88rem}
 footer{border-top:1px solid #293845;color:#aabcc9;padding:20px 0 32px;font-size:.875rem}.skeleton{height:240px}
 @media(max-width:700px){.overview{grid-template-columns:1fr;gap:0}.heading{display:block;margin-bottom:16px}.heading h1{margin-bottom:6px}nav{font-size:.875rem}table{font-size:.88rem}}
+.market-chat form { display: grid; gap: .6rem; margin-top: 1.2rem; }
+.market-chat textarea { width: 100%; resize: vertical; padding: .75rem; background: #0a1119; border: 1px solid #546878; border-radius: 6px; }
+.market-chat button { justify-self: start; background: var(--mint); color: #0a1119; border-radius: 6px; font-weight: 650; padding: .55rem 1rem; cursor: pointer; }
+.market-chat button:disabled { opacity: .55; cursor: default; }
+.market-chat :is(textarea,button):focus-visible { outline: 2px solid var(--mint); outline-offset: 3px; }
+.chat-turn { border-top: 1px solid #293845; padding: .75rem 0; overflow-wrap: anywhere; }
+.chat-turn p { white-space: pre-line; }
+.chat-turn ol { list-style: decimal; padding-left: 1.5rem; }
