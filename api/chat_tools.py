@@ -10,6 +10,7 @@ from api.verified import BASE, snapshot
 from src import tavily_search
 from src.live_news import live_news
 from src.live_prices import feature_window
+from src.live_prices import PUBLISHERS
 from src.predict import predict
 
 MODEL_CARD = "https://ai-sensex-predictor.vercel.app/model"
@@ -22,7 +23,10 @@ def source_url(value):
     try:
         parts = urlsplit(value)
         _ = parts.port  # Reject malformed ports before returning a browser link.
-        return parts.scheme in ("https", "http") and bool(parts.hostname) and not parts.username and not parts.password
+        path = parts.path.strip("/").casefold()
+        return (parts.scheme in ("https", "http") and bool(parts.hostname) and
+                path not in ("", "home", "index.html", "index.htm", "index.php") and
+                not parts.username and not parts.password)
     except ValueError:
         return False
 
@@ -39,7 +43,7 @@ def get_prediction():
     urls = [MODEL_CARD, BASE + "data/verified_closes.csv"]
     try:
         result["live_ledger"] = ledger()
-        urls.append("https://ai-sensex-predictor.vercel.app/")
+        urls.append(BASE + "ledger-v3.csv")
     except HTTPException:
         result["live_ledger"] = "Unavailable"
     result.update(data_as_of=status["data_as_of"], stale=status["stale"],
@@ -56,6 +60,27 @@ def web_search(query):
     rows = tavily_search.search(query)
     return {"data": [{"title": r["title"], "text": r.get("content", "")[:600], "url": r["url"]}
                      for r in rows], "urls": [r["url"] for r in rows]}
+
+
+def citations(result):
+    project_titles = {
+        MODEL_CARD: "Model card and holdout evaluation",
+        BASE + "data/verified_closes.csv": "Verified daily SENSEX closes",
+        BASE + "ledger-v3.csv": "Live prediction ledger",
+    }
+    articles = {row["url"]: row for row in result["data"] if isinstance(row, dict) and "url" in row} if isinstance(result["data"], list) else {}
+    sources = []
+    for url in result["urls"]:
+        if not source_url(url):
+            continue
+        row = articles.get(url, {})
+        host = urlsplit(url).hostname.removeprefix("www.")
+        publisher = ("Stock AI Analyst" if url in project_titles else
+                     PUBLISHERS.get(urlsplit(url).hostname) or row.get("source") or host)
+        title = project_titles.get(url) or row.get("title")
+        if title:
+            sources.append({"url": url, "publisher": publisher, "title": title})
+    return sources
 
 
 TOOLS = {fn.__name__: fn for fn in (get_market, get_prediction, get_live_news, web_search)}

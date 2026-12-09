@@ -2,7 +2,9 @@
 
 import { FormEvent, useState } from "react";
 
-type Turn = { role: "user" | "assistant"; content: string; sources?: string[] };
+type Source = { url: string; publisher: string; title: string };
+
+type Turn = { role: "user" | "assistant"; content: string; sources?: Source[]; tools?: string[] };
 
 export function MarketChat() {
   const [turns, setTurns] = useState<Turn[]>([]);
@@ -32,8 +34,8 @@ export function MarketChat() {
         throw new Error(`Hourly question limit reached. Try again in ${minutes} min.`);
       }
       if (!response.ok) throw new Error("The assistant is unavailable. Please try again later.");
-      const { answer, sources } = await response.json() as { answer: string; sources: string[] };
-      setTurns([...turns, { role: "user", content: prompt }, { role: "assistant", content: answer, sources }]);
+      const { answer, sources, tools_used } = await response.json() as { answer: string; sources: Source[]; tools_used: string[] };
+      setTurns([...turns, { role: "user", content: prompt }, { role: "assistant", content: answer, sources, tools: tools_used }]);
       setQuestion("");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Unable to reach the assistant.");
@@ -49,9 +51,10 @@ export function MarketChat() {
       {turns.map((turn, index) => <div key={index} className="chat-turn">
         <strong>{turn.role === "user" ? "You" : "Market assistant"}</strong>
         <p>{turn.content}</p>
-        {!!turn.sources?.length && <ol aria-label="Sources">{turn.sources.map(url =>
-          <li key={url}><a href={url} target="_blank" rel="noopener noreferrer">{new URL(url).hostname}</a></li>
+        {!!turn.sources?.length && <ol aria-label="Sources">{turn.sources.map(({ url, publisher, title }) =>
+          <li key={url}><a href={url} target="_blank" rel="noopener noreferrer">{publisher} &middot; {title}</a></li>
         )}</ol>}
+        {turn.role === "assistant" && <small>Used: {turn.tools?.join(" · ") || "no tools"}</small>}
       </div>)}
     </div>
     <form onSubmit={send}>
